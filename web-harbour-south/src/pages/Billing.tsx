@@ -63,8 +63,8 @@ export default function Billing() {
     work
       .then((r) => {
         if (checkout === "success") {
-          if (r.outcome.startsWith("applied")) toast.success("You're subscribed. Your whole team is unlocked.");
-          else toast("Payment received. Your plan will appear here in a moment.");
+          if (r.outcome.startsWith("applied")) toast.success("You're all set. Your whole team is unlocked.");
+          else toast("Checkout complete. Your plan will appear here in a moment.");
         }
       })
       .catch((err: Error) => toast.error(err.message))
@@ -136,6 +136,7 @@ export default function Billing() {
                 period={period}
                 onPeriod={setPeriod}
                 activeUsers={s.active_users}
+                trial={store === "none" && !s.apple_original_transaction_id}
                 busy={busy}
                 onSubscribe={subscribe}
               />
@@ -228,6 +229,7 @@ function PlanPicker({
   period,
   onPeriod,
   activeUsers,
+  trial,
   busy,
   onSubscribe,
 }: {
@@ -236,6 +238,7 @@ function PlanPicker({
   period: Period;
   onPeriod: (p: Period) => void;
   activeUsers: number;
+  trial: boolean;
   busy: string | null;
   onSubscribe: (t: PlanTier) => void;
 }) {
@@ -245,7 +248,7 @@ function PlanPicker({
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold tracking-tight">Choose a plan</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Prices in US dollars. Cancel any time from Manage billing.</p>
+          <p className="mt-1 text-sm text-muted-foreground">{trial ? "14-day free trial: your card isn't charged until it ends. " : ""}Prices in US dollars. Cancel any time from Manage billing.</p>
         </div>
         <div className="flex rounded-xl bg-muted p-1 text-sm font-semibold">
           {(["monthly", "annual"] as const).map((p) => (
@@ -298,7 +301,7 @@ function PlanPicker({
                   <li className="flex gap-2">
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" />
                     {t.user_limit == null
-                      ? `${t.included_users ?? 10}+ users`
+                      ? "6+ users (built for 10+)"
                       : t.user_limit === 1
                         ? "1 user"
                         : `Up to ${t.user_limit} users`}
@@ -321,7 +324,7 @@ function PlanPicker({
                   )}
                   variant={featured ? "default" : "outline"}
                 >
-                  {busy === t.id ? <Loader2 className="h-4 w-4 animate-spin" /> : tooSmall ? `You have ${activeUsers} users` : "Subscribe"}
+                  {busy === t.id ? <Loader2 className="h-4 w-4 animate-spin" /> : tooSmall ? `You have ${activeUsers} users` : trial ? "Start 14-day free trial" : "Subscribe"}
                 </Button>
               </div>
             );

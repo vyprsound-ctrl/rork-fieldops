@@ -17,6 +17,7 @@ export interface CommercialState {
   grace_period_ends_at: string | null;
   billing_store: "apple" | "stripe" | "google" | "none";
   is_free_offer: boolean;
+  apple_original_transaction_id: string | null;
 }
 
 export interface PlanTier {

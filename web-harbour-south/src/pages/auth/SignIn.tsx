@@ -98,7 +98,7 @@ export default function SignIn() {
       </p>
 
       <p className="mt-6 text-center text-xs text-muted-foreground">
-        For owners, admins, dispatchers and accounts. Engineers use the iPhone app.
+        For your office team, and for techs on Android. Techs on iPhone use the iOS app.
       </p>
     </AuthLayout>
   );

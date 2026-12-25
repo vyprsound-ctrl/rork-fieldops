@@ -566,7 +566,7 @@ struct OfficeConversationView: View {
     /// Says what the box is for in the sender's own terms. An office user
     /// messaging an engineer is not "messaging the office".
     private var placeholder: String {
-        usesFieldShell ? "Message the office" : "Message your engineer"
+        usesFieldShell ? "Message the office" : "Message your tech"
     }
 
     /// The images waiting to go, each removable before sending.

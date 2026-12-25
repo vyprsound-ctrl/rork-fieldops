@@ -257,7 +257,7 @@ export function SiteDialog({
       <DialogContent className="sm:max-w-[560px]">
         <DialogHeader>
           <DialogTitle className="text-xl">{existing ? "Edit site" : "Add site"}</DialogTitle>
-          <DialogDescription>Where the work happens. Engineers see this address on their iPhone.</DialogDescription>
+          <DialogDescription>Where the work happens. Techs see this address on their phone.</DialogDescription>
         </DialogHeader>
         <SiteFields value={site} onChange={setSite} />
         <DialogFooter>

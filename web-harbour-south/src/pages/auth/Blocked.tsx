@@ -1,15 +1,10 @@
-import { Smartphone, UserX } from "lucide-react";
+import { UserX } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/lib/session";
 import { AuthLayout } from "./AuthLayout";
 
 const COPY = {
-  fieldWorker: {
-    icon: Smartphone,
-    title: "Use the iPhone app",
-    body: "The web app is for the office team. Your jobs, photos, signatures and timesheets are all in the Harbour South app on your iPhone.",
-  },
   noMembership: {
     icon: UserX,
     title: "No company found",

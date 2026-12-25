@@ -32,7 +32,7 @@ type Period = "monthly" | "annual";
 const PLANS = [
   { id: "starter", name: "Starter", tagline: "Just me", users: "1 user", monthly: 1999, annual: 19199 },
   { id: "team", name: "Team", tagline: "My small team", users: "Up to 5 users", monthly: 3999, annual: 38499, highlight: true },
-  { id: "business", name: "Business", tagline: "My business, 10+ people", users: "10+ users", monthly: 6999, annual: 66999 },
+  { id: "business", name: "Business", tagline: "Growing crews, 6+ people", users: "6+ users (built for 10+)", monthly: 6999, annual: 66999 },
 ] as const;
 
 const usd = (cents: number) =>
@@ -43,11 +43,11 @@ const savingPct = (monthly: number, annual: number) => Math.round((1 - annual / 
 const INCLUDED = [
   "Jobs, scheduling and dispatch",
   "Day, week and month calendar",
-  "Live engineer map",
+  "Live tech map",
   "Quotes and invoices",
   "Card payments through your own Stripe account",
   "Photos, signatures and job notes",
-  "Office ↔ engineer messaging",
+  "Office ↔ tech messaging",
   "Customer texting with a dedicated number*",
   "Roles and permissions",
   "iPhone app and office web app",
@@ -89,7 +89,7 @@ function Hero() {
             Software for the trades
           </span>
           <h1 className="mt-6 text-[40px] font-bold leading-[1.04] tracking-tight sm:text-[60px]">
-            Every job, every engineer, <span className="text-brand-orange">every invoice.</span>
+            Every job, every tech, <span className="text-brand-orange">every invoice.</span>
           </h1>
           <p className="mt-6 max-w-2xl text-lg leading-relaxed text-white/75">
             Harbour South FieldOps runs your trade business from the first call to the paid invoice — an iPhone app for your
@@ -102,7 +102,7 @@ function Hero() {
             </a>
           </div>
           <p className="mt-5 text-sm text-white/60">
-            14-day free trial in the iPhone app ·{" "}
+            14-day free trial on the web or iPhone ·{" "}
             <a href={`${APP_BASE}/signup`} className="font-semibold text-white/85 underline-offset-2 hover:underline">
               or start on the web
             </a>{" "}
@@ -247,14 +247,14 @@ function Trades() {
 
 const FEATURES = [
   { icon: ClipboardList, title: "Jobs from call to completion", body: "Create jobs, track every status from scheduled to complete, and keep notes, equipment and history in one record." },
-  { icon: Navigation, title: "Dispatch board", body: "See your engineers' days side by side. Drag a job to assign or reschedule, with a warning before you double-book anyone." },
-  { icon: MapPin, title: "Live engineer map", body: "Know who's travelling and who's on site. Location is shared only while an engineer is on the way to a job." },
+  { icon: Navigation, title: "Dispatch board", body: "See your techs' days side by side. Drag a job to assign or reschedule, with a warning before you double-book anyone." },
+  { icon: MapPin, title: "Live tech map", body: "Know who's traveling and who's on site. Location is shared only while a tech is on the way to a job." },
   { icon: FileText, title: "Quotes and invoices", body: "Send professional quotes, turn them into jobs, invoice when the work is done and see what's owed at a glance." },
   { icon: CreditCard, title: "Get paid by card", body: "Customers pay invoices online into your own Stripe account. Payments are matched to the invoice automatically." },
   { icon: MessageSquare, title: "Text your customers", body: "A dedicated US number for your business. Send on-my-way and appointment texts and see replies in one place." },
-  { icon: Camera, title: "Photos and signatures", body: "Engineers capture before-and-after photos and customer signatures on site, attached straight to the job." },
-  { icon: MessagesSquare, title: "Office ↔ engineer chat", body: "Message your team with text and photos, without mixing work into personal group chats." },
-  { icon: ShieldCheck, title: "Roles and permissions", body: "Owner, Admin, Dispatcher, Engineer and Accounts — everyone sees exactly what their job needs." },
+  { icon: Camera, title: "Photos and signatures", body: "Techs capture before-and-after photos and customer signatures on site, attached straight to the job." },
+  { icon: MessagesSquare, title: "Office ↔ tech chat", body: "Message your team with text and photos, without mixing work into personal group chats." },
+  { icon: ShieldCheck, title: "Roles and permissions", body: "Owner, Admin, Dispatcher, Tech and Accounts — everyone sees exactly what their job needs." },
 ] as const;
 
 function Features() {
@@ -301,14 +301,14 @@ function HowItWorks() {
       icon: Monitor,
       who: "The office",
       title: "Book and dispatch",
-      body: "Owners, admins, dispatchers and accounts staff work from the web app or iPhone: take the call, create the job, drop it on an engineer's day.",
+      body: "Owners, admins, dispatchers and accounts staff work from the web app or iPhone: take the call, create the job, drop it on a tech's day.",
       points: ["Dispatch board and calendar", "Clash warnings", "Quotes, invoices and money owed"],
     },
     {
       icon: Smartphone,
-      who: "Your engineers",
+      who: "Your techs",
       title: "Do the work",
-      body: "Engineers get the job on their iPhone with the address, notes and equipment, then mark travel, arrival and completion as they go.",
+      body: "Techs get the job on their iPhone with the address, notes and equipment, then mark travel, arrival and completion as they go.",
       points: ["Directions and live status", "Photos and signatures", "Chat with the office"],
     },
     {
@@ -471,8 +471,8 @@ function Pricing() {
         </div>
 
         <p className="mx-auto mt-6 max-w-3xl text-center text-[13px] leading-relaxed text-muted-foreground">
-          Prices in US dollars. On the web, plans are paid by card through Stripe, start straight away with no free trial, and
-          renew automatically until you cancel in Billing. In the iPhone app, subscriptions are billed by Apple through the App
+          Prices in US dollars. On the web, plans are paid by card through Stripe. A company's first web plan starts with a 14-day free trial: a
+          card is required, it is first charged when the trial ends, and the plan renews automatically until you cancel in Billing. In the iPhone app, subscriptions are billed by Apple through the App
           Store, start with a free trial where offered, and renew automatically unless cancelled at least 24 hours before the
           period ends; your local App Store price may differ. Pay in one place only: one plan covers the web and the iPhone
           app. *Customer texting is optional and uses prepaid SMS credits and a monthly number fee, separate from your plan —
@@ -492,15 +492,15 @@ function Pricing() {
 const FAQS = [
   {
     q: "How do I get started?",
-    a: "Create your company on the web and pay by card, or download Harbour South FieldOps from the App Store and start a free trial there. Either way, one plan covers your whole team on the web and on iPhone.",
+    a: "Create your company on the web, or download Harbour South FieldOps from the App Store, and start a 14-day free trial. Either way, one plan covers your whole team on the web and on iPhone.",
   },
   {
     q: "Is there a web version?",
-    a: "Yes. Owners, admins, dispatchers and accounts staff can sign in to the office web app with the same login to run jobs, the dispatch board, the calendar and the live map on a big screen. Engineers use the iPhone app in the field.",
+    a: "Yes. Owners, admins, dispatchers and accounts staff can sign in to the office web app with the same login to run jobs, the dispatch board, the calendar and the live map on a big screen. Techs on iPhone use the dedicated iOS app; techs on Android can sign in through their phone's web browser while our native Android app is in progress. Live travel-map tracking currently requires the iPhone app.",
   },
   {
     q: "How does the free trial work?",
-    a: "New subscribers get a 14-day free trial through the App Store. If you cancel before it ends you won't be charged; otherwise it continues on the plan you chose. Plans bought on the web start straight away and don't include a trial.",
+    a: "New subscribers get a 14-day free trial, on the web or through the App Store. On the web you add a card at the start and it isn't charged until the trial ends. If you cancel before then you won't be charged; otherwise it continues on the plan you chose.",
   },
   {
     q: "Can I change plans as my team grows?",
@@ -508,7 +508,7 @@ const FAQS = [
   },
   {
     q: "How does customer texting work?",
-    a: "When you turn it on, your business gets its own dedicated US number. Texts use prepaid SMS credits bought in the app, plus a small monthly number fee. Customers can reply STOP at any time and opt-outs are always honoured.",
+    a: "When you turn it on, your business gets its own dedicated US number. Texts use prepaid SMS credits bought in the app, plus a small monthly number fee. Customers can reply STOP at any time and opt-outs are always honored.",
   },
   {
     q: "How do my customers pay me?",
@@ -560,7 +560,7 @@ function FinalCta() {
         <div className="pointer-events-none absolute -bottom-72 -right-24 h-[520px] w-[520px] rounded-full border-[44px] border-brand-orange/90" />
         <div className="relative max-w-xl">
           <h2 className="text-3xl font-bold tracking-tight md:text-4xl">Run tomorrow's jobs from one place.</h2>
-          <p className="mt-3 text-lg text-white/70">Try Harbour South FieldOps free for 14 days on your iPhone.</p>
+          <p className="mt-3 text-lg text-white/70">Try Harbour South FieldOps free for 14 days.</p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <AppStoreButton className="bg-white text-black hover:bg-white/90" />
             <a href={loginHref()} className="press rounded-xl border border-white/20 px-5 py-3 text-[15px] font-semibold transition-colors hover:bg-white/10">
@@ -568,7 +568,7 @@ function FinalCta() {
             </a>
           </div>
           <p className="mt-6 flex items-center gap-2 text-sm text-white/50">
-            <Smartphone className="h-4 w-4" /> Engineers sign in on the iPhone app; the web app is for office roles.
+            <Smartphone className="h-4 w-4 shrink-0" /> Techs on iPhone use the dedicated iOS app; techs on Android can sign in through their phone&apos;s web browser while our native Android app is in progress. Live travel-map tracking currently requires the iPhone app.
           </p>
         </div>
       </div>

@@ -404,7 +404,7 @@ nonisolated enum SmsTemplate: String, CaseIterable, Codable, Hashable, Sendable 
         case .appointmentReminder:
             return "\(company): a reminder that we're scheduled to visit\(when.map { " \($0)" } ?? "") . Reply if that no longer suits."
         case .engineerEnRoute:
-            return "\(company): \(worker ?? "your engineer") is on the way to you now."
+            return "\(company): \(worker ?? "your tech") is on the way to you now."
         case .runningLate:
             return "\(company): we're running behind today and will be with you a little later than planned. Sorry for the delay."
         case .jobCompleted:

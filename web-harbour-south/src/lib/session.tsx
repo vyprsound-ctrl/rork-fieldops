@@ -18,7 +18,7 @@ export type SessionState =
   | { kind: "error"; message: string }
   | { kind: "noMembership"; email: string }
   | { kind: "inactive"; email: string }
-  | { kind: "fieldWorker"; name: string }
+  | { kind: "fieldWorker"; name: string; userId: string; companyId: string; trade: string }
   | { kind: "ready"; workspace: Workspace };
 
 export interface Workspace {
@@ -102,7 +102,10 @@ async function resolve(session: Session | null): Promise<SessionState> {
   }
   if (!me) return { kind: "noMembership", email };
   if (me.status !== "active") return { kind: "inactive", email };
-  if (!OFFICE_ROLES.includes(me.role)) return { kind: "fieldWorker", name: me.name };
+  if (!OFFICE_ROLES.includes(me.role)) {
+    const own = await loadCompany(me.company_id);
+    return { kind: "fieldWorker", name: me.name, userId: session.user.id, companyId: me.company_id, trade: own?.trade ?? "other" };
+  }
 
   const [company, access] = await Promise.all([loadCompany(me.company_id), loadWorkspaceAccess().catch(() => null)]);
   if (!company) return { kind: "noMembership", email };

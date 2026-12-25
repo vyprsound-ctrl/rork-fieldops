@@ -52,9 +52,9 @@ nonisolated struct PlanOffer: Identifiable, Hashable, Sendable {
         period == .annual ? annualCents : monthlyCents
     }
 
-    /// "1 user", "Up to 5 users", "10+ users".
+    /// "1 user", "Up to 5 users", "6+ users (built for 10+)".
     var usersLabel: String {
-        guard let userLimit else { return "\(includedUsers)+ users" }
+        guard let userLimit else { return "6+ users (built for 10+)" }
         return userLimit == 1 ? "1 user" : "Up to \(userLimit) users"
     }
 
@@ -100,7 +100,7 @@ nonisolated enum PlanCatalog {
             annualProductID: "\(productPrefix).team.annual"
         ),
         PlanOffer(
-            id: .business, displayName: "Business", tagline: "My business, 10+ people",
+            id: .business, displayName: "Business", tagline: "Growing crews, 6+ people",
             monthlyCents: 6999, annualCents: 66999, includedUsers: 10, userLimit: nil,
             monthlyProductID: "\(productPrefix).business.monthly",
             annualProductID: "\(productPrefix).business.annual"

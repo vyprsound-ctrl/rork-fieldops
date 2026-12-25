@@ -34,6 +34,7 @@ import CompanySetup from "./pages/auth/CompanySetup";
 import ForgotPassword from "./pages/auth/ForgotPassword";
 import ResetPassword from "./pages/auth/ResetPassword";
 import Blocked from "./pages/auth/Blocked";
+import TechJobs from "./pages/TechJobs";
 import Landing from "./pages/site/Landing";
 import LegalPage from "./pages/site/LegalPage";
 import Contact from "./pages/site/Contact";
@@ -93,8 +94,14 @@ function Gate() {
           <Route path="*" element={<CompanySetup email={state.email} />} />
         </Routes>
       );
-    case "inactive":
     case "fieldWorker":
+      return (
+        <Routes>
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="*" element={<TechJobs name={state.name} userId={state.userId} companyId={state.companyId} trade={state.trade} />} />
+        </Routes>
+      );
+    case "inactive":
       return (
         <Routes>
           <Route path="/reset-password" element={<ResetPassword />} />

@@ -800,7 +800,7 @@ final class HarbourSouthFieldOpsUITests: XCTestCase {
         }
         // A one-text button is exposed as a button, not as a static text.
         XCTAssertTrue(app.buttons["Monthly"].exists || scrollTo(app.buttons["Monthly"]), "The Monthly switch must be on screen")
-        XCTAssertTrue(seen.contains("10+ users"), "Business must read 10+ users. Saw: \(seen.sorted())")
+        XCTAssertTrue(seen.contains("6+ users (built for 10+)"), "Business must read 6+ users (built for 10+). Saw: \(seen.sorted())")
         XCTAssertTrue(seen.contains { $0.contains("Save 20%") }, "The annual saving must be stated. Saw: \(seen.sorted())")
         for label in seen {
             XCTAssertFalse(label.localizedCaseInsensitiveContains("Founding"), "Founding wording must be gone — found: \(label)")

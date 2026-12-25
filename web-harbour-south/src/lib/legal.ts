@@ -28,7 +28,7 @@ const privacy: LegalSection[] = [
     paragraphs: [
       "Account information: your name, work email address, phone number (if provided), password (stored only in hashed form by our authentication provider), role, account status and the company you belong to.",
       "Usage and device information: sign-in times, the app version and device model used to register for notifications, a push-notification device token when you allow notifications, and technical logs needed to operate, secure and troubleshoot the Service.",
-      "Location information (engineers): if you are an engineer and allow location access, your device location is recorded at workflow moments (starting travel, arriving, completing) and, only while you are travelling to a job, periodically so the office can see your progress. Location capture stops when the travel leg ends. You can turn location access off in iOS Settings at any time; some travel features will then be unavailable.",
+      "Location information (techs): if you are a tech and allow location access, your device location is recorded at workflow moments (starting travel, arriving, completing) and, only while you are travelling to a job, periodically so the office can see your progress. Location capture stops when the travel leg ends. You can turn location access off in iOS Settings at any time; some travel features will then be unavailable.",
     ],
   },
   {
@@ -38,7 +38,7 @@ const privacy: LegalSection[] = [
       "Customer information: customer names, contacts, phone numbers, email addresses, service addresses, access notes and equipment records.",
       "Work records: jobs, scheduling, assignments, job notes, job status history, parts and labour, completion records, signatures and job photos (including photos shared in conversations).",
       "Financial records: quotes, invoices, line items, balances, payment records and receivables.",
-      "Communications: internal messages between office staff and engineers (text and photos), customer SMS messages sent and received through the company's dedicated number, message delivery status, opt-out status, message templates, automation settings and scheduled messages.",
+      "Communications: internal messages between office staff and techs (text and photos), customer SMS messages sent and received through the company's dedicated number, message delivery status, opt-out status, message templates, automation settings and scheduled messages.",
       "This information is provided by the trade business and its staff. If you are a customer of a trade business and have a question about your information, please contact that business first; Harbour South will support the business in responding.",
     ],
   },
@@ -129,7 +129,7 @@ const terms: LegalSection[] = [
   {
     heading: "Roles and authorised use",
     paragraphs: [
-      "Access inside a company follows roles (Owner, Admin, Dispatcher, Engineer, Accounts). You may only access information your role allows and only for the company's legitimate business purposes.",
+      "Access inside a company follows roles (Owner, Admin, Dispatcher, Tech, Accounts). You may only access information your role allows and only for the company's legitimate business purposes.",
       "You must not attempt to access another company's data, interfere with the Service, reverse engineer it, bypass security or permissions, or use it to break any law.",
     ],
   },
@@ -137,7 +137,7 @@ const terms: LegalSection[] = [
     heading: "Your data",
     paragraphs: [
       "The company owns the business information it enters — customers, sites, equipment, jobs, photos, quotes, invoices, payments and messages. You grant Harbour South permission to host, process and transmit that information only to provide and support the Service.",
-      "The company is responsible for having the right to enter and use that information, including any notices or consents its own customers require. Engineers' location is captured at workflow moments and during travel legs as described in the Privacy Policy; the company must use location information only for operational purposes.",
+      "The company is responsible for having the right to enter and use that information, including any notices or consents its own customers require. Techs' location is captured at workflow moments and during travel legs as described in the Privacy Policy; the company must use location information only for operational purposes.",
     ],
   },
   {
@@ -251,7 +251,7 @@ const sms: LegalSection[] = [
   {
     heading: "Prohibited messaging",
     paragraphs: [
-      "SMS in Harbour South FieldOps is for operational field-service messages: appointments, engineer updates, job updates, quotes, invoices and payments. It must not be used for bulk marketing, promotional blasts, purchased or rented contact lists, spam, phishing, harassment, illegal content, or content prohibited by carriers or Twilio (for example certain high-risk financial, gambling, adult or controlled-substance content).",
+      "SMS in Harbour South FieldOps is for operational field-service messages: appointments, tech updates, job updates, quotes, invoices and payments. It must not be used for bulk marketing, promotional blasts, purchased or rented contact lists, spam, phishing, harassment, illegal content, or content prohibited by carriers or Twilio (for example certain high-risk financial, gambling, adult or controlled-substance content).",
     ],
   },
   {

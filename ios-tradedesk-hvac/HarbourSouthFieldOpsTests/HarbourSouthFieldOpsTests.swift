@@ -62,7 +62,7 @@ struct PlanCatalogTests {
         let business = plan(.business)
         #expect(business.userLimit == nil)
         #expect(business.includedUsers == 10)
-        #expect(business.usersLabel == "10+ users")
+        #expect(business.usersLabel == "6+ users (built for 10+)")
         for size in [10, 12, 20, 30, 200] {
             #expect(business.fits(activeUsers: size))
         }

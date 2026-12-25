@@ -8,7 +8,7 @@ import { ensureCatalog, syncStripeSubscription, WEB_APP_URL, type BillingPeriod 
 /// goes to the PLATFORM Stripe account. Owner only (saasBillingManage).
 ///
 /// Actions
-///   checkout { tierId, period }  -> Stripe Checkout URL (no free trial)
+///   checkout { tierId, period }  -> Stripe Checkout URL (14-day trial on a company's first plan)
 ///   portal                       -> Stripe Customer Portal URL
 ///   confirm  { sessionId }       -> applies a finished checkout straight away
 ///   refresh                      -> re-reads the subscription from Stripe
@@ -51,7 +51,7 @@ Deno.serve(async (req) => {
     const admin = createAdminClient();
     const { data: sub } = await admin
       .from("company_subscriptions")
-      .select("stripe_customer_id,stripe_subscription_id,stripe_status")
+      .select("stripe_customer_id,stripe_subscription_id,stripe_status,apple_original_transaction_id")
       .eq("company_id", companyId)
       .maybeSingle();
 
@@ -84,6 +84,9 @@ Deno.serve(async (req) => {
         const customer = sub?.stripe_customer_id ?? (await createCustomer(admin, supabase, companyId, userId));
         const metadata = { company_id: companyId, tier_id: tier.id, billing_period: period, kind: "web_subscription" };
 
+        // One trial per company: none if it has ever subscribed, on the web or through Apple.
+        const trial = !sub?.stripe_subscription_id && !sub?.apple_original_transaction_id;
+
         const session = await stripeRequest<{ id: string; url: string }>("/checkout/sessions", {
           mode: "subscription",
           customer,
@@ -93,7 +96,11 @@ Deno.serve(async (req) => {
           success_url: `${WEB_APP_URL}/billing?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
           cancel_url: `${WEB_APP_URL}/billing?checkout=cancelled`,
           metadata,
-          subscription_data: { metadata, description: `Harbour South FieldOps ${tier.display_name}` },
+          subscription_data: {
+            metadata,
+            description: `Harbour South FieldOps ${tier.display_name}`,
+            ...(trial ? { trial_period_days: 14 } : {}),
+          },
         });
         return jsonResponse({ url: session.url });
       }
