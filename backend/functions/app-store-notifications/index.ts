@@ -27,6 +27,7 @@ import {
   verifyAppleJws,
   verifyTransaction,
 } from "../_shared/apple.ts";
+import { appleRpcArgs, appleTarget } from "../_shared/appleRouting.ts";
 
 interface NotificationPayload {
   notificationType: string;
@@ -101,7 +102,7 @@ Deno.serve(async (req) => {
     // appAccountToken the app set at purchase (the company id).
     let companyId: string | null = null;
     const { data: linked } = await admin
-      .from("company_subscriptions")
+      .from(appleTarget(tx.productId).table)
       .select("company_id")
       .eq("apple_original_transaction_id", tx.originalTransactionId)
       .maybeSingle();
@@ -120,12 +121,15 @@ Deno.serve(async (req) => {
       return jsonResponse({ received: true, linked: false });
     }
 
-    const { data: outcome, error } = await admin.rpc("apple_apply_transaction", {
-      p_company: companyId,
-      p_transaction: tx,
-      p_renewal: renewal,
-      p_source: "notification",
-    });
+    const { data: outcome, error } = await admin.rpc(
+      appleTarget(tx.productId).rpc,
+      appleRpcArgs(companyId, tx, renewal, "notification"),
+    );
+    // Permanently refused (belongs to another company): a retry can't change it.
+    if (error?.code === "TD409") {
+      await finish("belongsToAnotherCompany", companyId, tx.originalTransactionId);
+      return jsonResponse({ received: true });
+    }
     if (error) throw new Error(`${error.code ?? ""} ${error.message}`);
 
     await finish(String(outcome), companyId, tx.originalTransactionId);

@@ -24,6 +24,7 @@ import {
   verifyAppleJws,
   verifyTransaction,
 } from "../_shared/apple.ts";
+import { appleRpcArgs, appleTarget } from "../_shared/appleRouting.ts";
 
 interface SyncRequest {
   purchases?: { transaction: string; renewal?: string | null }[];
@@ -70,12 +71,10 @@ Deno.serve(async (req) => {
           if (decoded.originalTransactionId === tx.originalTransactionId) renewal = decoded;
         }
 
-        const { data: outcome, error } = await admin.rpc("apple_apply_transaction", {
-          p_company: companyId,
-          p_transaction: tx,
-          p_renewal: renewal,
-          p_source: "app",
-        });
+        const { data: outcome, error } = await admin.rpc(
+          appleTarget(tx.productId).rpc,
+          appleRpcArgs(String(companyId), tx, renewal, "app"),
+        );
 
         if (error) {
           if (error.code === "TD409") {

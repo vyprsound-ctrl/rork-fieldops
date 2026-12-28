@@ -96,8 +96,11 @@ export async function findLiveInventorySubscription(customer: string): Promise<I
 /// A full refund of an add-on payment ends access for the period it paid for.
 /// The next successful renewal (a later period) restores it.
 export async function refundInventoryCharge(admin: Admin, charge: Record<string, unknown>): Promise<string> {
-  if (charge.refunded !== true || typeof charge.invoice !== "string") return "notInventoryRefund";
-  const invoice = await stripeRequest<{ subscription?: string | null }>(`/invoices/${charge.invoice}`, {}, { method: "GET" });
+  if (charge.refunded !== true || typeof charge.id !== "string") return "notInventoryRefund";
+  // Re-read the charge with our pinned API version: newer webhook payloads no longer carry `invoice`.
+  const fresh = await stripeRequest<{ invoice?: string | null }>(`/charges/${charge.id}`, {}, { method: "GET" });
+  if (!fresh.invoice) return "notInventoryRefund";
+  const invoice = await stripeRequest<{ subscription?: string | null }>(`/invoices/${fresh.invoice}`, {}, { method: "GET" });
   if (!invoice.subscription) return "notInventoryRefund";
   const { data: row } = await admin
     .from("inventory_subscriptions")
