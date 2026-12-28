@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ChevronRight, Loader2, MapPin, Phone } from "lucide-react";
 import { toast } from "sonner";
 
+import { VanParts } from "@/components/hs/inventoryParts";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { addJobNote, allJobs, jobDetail, updateJobStatus } from "@/lib/api";
@@ -136,6 +137,7 @@ function Detail({ id, terms, userId, companyId, onBack }: { id: string; terms: T
               {advance.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : next.label}
             </Button>
           )}
+          <VanParts jobId={id} />
           <section className="card-surface space-y-3 p-4">
             <p className="font-semibold">Notes</p>
             <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add a note for the office" />

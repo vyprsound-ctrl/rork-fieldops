@@ -1,3 +1,4 @@
+import { applyInventorySubscription, INVENTORY_KIND, type InventorySub } from "./inventorySubscriptions.ts";
 import { stripeRequest, stripeSecret } from "./stripe.ts";
 
 /// Harbour South's own subscription, paid on the web. FLOW A only: every call
@@ -186,6 +187,11 @@ export async function syncStripeSubscription(
   }
   companyId = companyId ?? hintCompany;
   if (!companyId) return { outcome: "unknownCompany", companyId: null };
+
+  // The add-on has its own entitlement and must never be read as a plan.
+  if (sub.metadata?.kind === INVENTORY_KIND) {
+    return { outcome: await applyInventorySubscription(admin, sub as unknown as InventorySub, companyId), companyId };
+  }
 
   const item = sub.items?.data?.[0];
   const price = item?.price;

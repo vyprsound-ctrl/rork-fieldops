@@ -64,6 +64,8 @@ async function billing<T>(body: Record<string, unknown>): Promise<T> {
 export const startCheckout = (tierId: string, period: "monthly" | "annual") =>
   billing<{ url: string }>({ action: "checkout", tierId, period });
 
+export const startInventoryCheckout = () => billing<{ url: string }>({ action: "inventory_checkout" });
+
 export const openPortal = () => billing<{ url: string }>({ action: "portal" });
 
 export const confirmCheckout = (sessionId: string) => billing<{ outcome: string }>({ action: "confirm", sessionId });

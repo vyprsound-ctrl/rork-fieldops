@@ -2696,6 +2696,417 @@ export type Database = {
           },
         ]
       }
+      inventory_barcodes: {
+        Row: {
+          code: string
+          company_id: string
+          product_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          company_id?: string
+          product_id: string
+        }
+        Update: {
+          code?: string
+          company_id?: string
+          product_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_barcodes_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_barcodes_product_id_company_id_fkey"
+            columns: ["product_id", "company_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_products"
+            referencedColumns: ["id", "company_id"]
+          },
+        ]
+      }
+      inventory_locations: {
+        Row: {
+          archived_at: string | null
+          assigned_user_id: string | null
+          company_id: string
+          created_at: string
+          id: string
+          kind: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          assigned_user_id?: string | null
+          company_id?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          name: string
+        }
+        Update: {
+          archived_at?: string | null
+          assigned_user_id?: string | null
+          company_id?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_locations_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inventory_movements: {
+        Row: {
+          company_id: string
+          created_at: string
+          id: string
+          job_id: string | null
+          location_id: string
+          note: string
+          product_id: string
+          quantity: number
+          request_id: string
+          reverses_id: string | null
+          supplier_id: string | null
+          transfer_id: string | null
+          type: string
+          unit_cost: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          created_at?: string
+          id?: string
+          job_id?: string | null
+          location_id: string
+          note?: string
+          product_id: string
+          quantity: number
+          request_id: string
+          reverses_id?: string | null
+          supplier_id?: string | null
+          transfer_id?: string | null
+          type: string
+          unit_cost?: number
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          id?: string
+          job_id?: string | null
+          location_id?: string
+          note?: string
+          product_id?: string
+          quantity?: number
+          request_id?: string
+          reverses_id?: string | null
+          supplier_id?: string | null
+          transfer_id?: string | null
+          type?: string
+          unit_cost?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_movements_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_movements_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_movements_location_id_company_id_fkey"
+            columns: ["location_id", "company_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_locations"
+            referencedColumns: ["id", "company_id"]
+          },
+          {
+            foreignKeyName: "inventory_movements_product_id_company_id_fkey"
+            columns: ["product_id", "company_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_products"
+            referencedColumns: ["id", "company_id"]
+          },
+          {
+            foreignKeyName: "inventory_movements_reverses_id_fkey"
+            columns: ["reverses_id"]
+            isOneToOne: true
+            referencedRelation: "inventory_movements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inventory_products: {
+        Row: {
+          archived_at: string | null
+          category: string
+          company_id: string
+          cost_price: number
+          created_at: string
+          id: string
+          manufacturer: string
+          min_level: number
+          name: string
+          notes: string
+          part_number: string
+          preferred_location_id: string | null
+          sell_price: number
+          sku: string
+          supplier_id: string | null
+          supplier_ref: string
+          unit: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          category?: string
+          company_id?: string
+          cost_price?: number
+          created_at?: string
+          id?: string
+          manufacturer?: string
+          min_level?: number
+          name: string
+          notes?: string
+          part_number?: string
+          preferred_location_id?: string | null
+          sell_price?: number
+          sku?: string
+          supplier_id?: string | null
+          supplier_ref?: string
+          unit?: string
+          updated_at?: string
+        }
+        Update: {
+          archived_at?: string | null
+          category?: string
+          company_id?: string
+          cost_price?: number
+          created_at?: string
+          id?: string
+          manufacturer?: string
+          min_level?: number
+          name?: string
+          notes?: string
+          part_number?: string
+          preferred_location_id?: string | null
+          sell_price?: number
+          sku?: string
+          supplier_id?: string | null
+          supplier_ref?: string
+          unit?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_products_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_products_preferred_location_id_company_id_fkey"
+            columns: ["preferred_location_id", "company_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_locations"
+            referencedColumns: ["id", "company_id"]
+          },
+          {
+            foreignKeyName: "inventory_products_supplier_id_company_id_fkey"
+            columns: ["supplier_id", "company_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_suppliers"
+            referencedColumns: ["id", "company_id"]
+          },
+        ]
+      }
+      inventory_stock: {
+        Row: {
+          company_id: string
+          location_id: string
+          product_id: string
+          quantity: number
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          location_id: string
+          product_id: string
+          quantity?: number
+        }
+        Update: {
+          company_id?: string
+          location_id?: string
+          product_id?: string
+          quantity?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_stock_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_stock_location_id_company_id_fkey"
+            columns: ["location_id", "company_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_locations"
+            referencedColumns: ["id", "company_id"]
+          },
+          {
+            foreignKeyName: "inventory_stock_product_id_company_id_fkey"
+            columns: ["product_id", "company_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_products"
+            referencedColumns: ["id", "company_id"]
+          },
+        ]
+      }
+      inventory_subscriptions: {
+        Row: {
+          app_account_token: string | null
+          apple_latest_transaction_id: string | null
+          apple_original_transaction_id: string | null
+          cancel_at_period_end: boolean
+          cancelled_at: string | null
+          company_id: string
+          created_at: string
+          expires_at: string | null
+          last_verified_at: string | null
+          product_id: string | null
+          provider: string
+          refunded_through: string | null
+          renews_at: string | null
+          started_at: string | null
+          status: string
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          app_account_token?: string | null
+          apple_latest_transaction_id?: string | null
+          apple_original_transaction_id?: string | null
+          cancel_at_period_end?: boolean
+          cancelled_at?: string | null
+          company_id: string
+          created_at?: string
+          expires_at?: string | null
+          last_verified_at?: string | null
+          product_id?: string | null
+          provider: string
+          refunded_through?: string | null
+          renews_at?: string | null
+          started_at?: string | null
+          status: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          app_account_token?: string | null
+          apple_latest_transaction_id?: string | null
+          apple_original_transaction_id?: string | null
+          cancel_at_period_end?: boolean
+          cancelled_at?: string | null
+          company_id?: string
+          created_at?: string
+          expires_at?: string | null
+          last_verified_at?: string | null
+          product_id?: string | null
+          provider?: string
+          refunded_through?: string | null
+          renews_at?: string | null
+          started_at?: string | null
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_subscriptions_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inventory_suppliers: {
+        Row: {
+          archived_at: string | null
+          company_id: string
+          contact_name: string
+          created_at: string
+          email: string
+          id: string
+          name: string
+          notes: string
+          phone: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          company_id?: string
+          contact_name?: string
+          created_at?: string
+          email?: string
+          id?: string
+          name: string
+          notes?: string
+          phone?: string
+        }
+        Update: {
+          archived_at?: string | null
+          company_id?: string
+          contact_name?: string
+          created_at?: string
+          email?: string
+          id?: string
+          name?: string
+          notes?: string
+          phone?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_suppliers_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invitations: {
         Row: {
           accepted_at: string | null
@@ -6670,6 +7081,57 @@ export type Database = {
         Args: { p: Database["public"]["Enums"]["app_permission"] }
         Returns: boolean
       }
+      inventory_active: { Args: { p_company: string }; Returns: boolean }
+      inventory_apply: {
+        Args: {
+          p_company: string
+          p_delta: number
+          p_location: string
+          p_product: string
+        }
+        Returns: undefined
+      }
+      inventory_can_manage: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      inventory_is_office: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      inventory_move: {
+        Args: {
+          p_job?: string
+          p_location: string
+          p_note?: string
+          p_product: string
+          p_quantity: number
+          p_request: string
+          p_supplier?: string
+          p_to_location?: string
+          p_type: string
+          p_unit_cost?: number
+        }
+        Returns: string
+      }
+      inventory_my_stock: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          barcodes: string[]
+          location_id: string
+          location_name: string
+          name: string
+          product_id: string
+          quantity: number
+          sku: string
+          unit: string
+        }[]
+      }
+      inventory_reverse: {
+        Args: { p_movement: string; p_request: string }
+        Returns: string
+      }
+      inventory_status: { Args: Record<PropertyKey, never>; Returns: Json }
       is_assigned_to_job: { Args: { p_job: string }; Returns: boolean }
       is_company_field_worker: { Args: { p_user: string }; Returns: boolean }
       is_office_user: { Args: Record<PropertyKey, never>; Returns: boolean }

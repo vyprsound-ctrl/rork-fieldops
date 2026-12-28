@@ -1,5 +1,11 @@
 import { AuthError, corsHeaders, createAdminClient, jsonResponse, requireAuth } from "../_shared/auth.ts";
 import { isStripeConfigured, StripeError, stripeRequest } from "../_shared/stripe.ts";
+import {
+  applyInventorySubscription,
+  findLiveInventorySubscription,
+  INVENTORY_KIND,
+  inventoryPrice,
+} from "../_shared/inventorySubscriptions.ts";
 import { ensureCatalog, syncStripeSubscription, WEB_APP_URL, type BillingPeriod } from "../_shared/webSubscriptions.ts";
 
 /// Harbour South's subscription, bought and managed on the web.
@@ -12,13 +18,14 @@ import { ensureCatalog, syncStripeSubscription, WEB_APP_URL, type BillingPeriod 
 ///   portal                       -> Stripe Customer Portal URL
 ///   confirm  { sessionId }       -> applies a finished checkout straight away
 ///   refresh                      -> re-reads the subscription from Stripe
+///   inventory_checkout           -> Checkout URL for the $14.99/month inventory add-on
 ///
 /// The company is ALWAYS the caller's own (current_company_id); a client never
 /// supplies a company id. Entitlement is only ever written by the database's
 /// apply_stripe_subscription(), which never overrides a live Apple plan.
 
 interface BillingRequest {
-  action?: "checkout" | "portal" | "confirm" | "refresh";
+  action?: "checkout" | "portal" | "confirm" | "refresh" | "inventory_checkout";
   tierId?: string;
   period?: BillingPeriod;
   sessionId?: string;
@@ -102,6 +109,39 @@ Deno.serve(async (req) => {
             ...(trial ? { trial_period_days: 14 } : {}),
           },
         });
+        return jsonResponse({ url: session.url });
+      }
+
+      case "inventory_checkout": {
+        const [{ data: status, error: statusError }, { data: stateRows, error: stateError }] = await Promise.all([
+          supabase.rpc("inventory_status"),
+          supabase.rpc("company_commercial_state", { p_company: companyId }),
+        ]);
+        if (statusError || stateError) throw new Error(statusError?.message ?? stateError?.message);
+        const state = (Array.isArray(stateRows) ? stateRows[0] : stateRows) as Commercial | null;
+        const inventory = status as { on_sale: boolean; active: boolean; provider: string | null };
+        const already = "Inventory Management is already active on your business account.";
+        if (inventory.active && inventory.provider !== "comp") return jsonResponse({ error: already }, 409);
+        if (!inventory.on_sale) return jsonResponse({ error: "Inventory Management isn't on sale yet." }, 400);
+        if (!state?.has_entitlement) return jsonResponse({ error: "Start a company plan first, then add Inventory Management." }, 400);
+
+        const customer = sub?.stripe_customer_id ?? (await createCustomer(admin, supabase, companyId, userId));
+        const existing = await findLiveInventorySubscription(customer);
+        if (existing) {
+          await applyInventorySubscription(admin, existing, companyId);
+          return jsonResponse({ error: already }, 409);
+        }
+        const metadata = { company_id: companyId, kind: INVENTORY_KIND };
+        const session = await stripeRequest<{ url: string }>("/checkout/sessions", {
+          mode: "subscription",
+          customer,
+          client_reference_id: companyId,
+          line_items: [{ price: await inventoryPrice(), quantity: 1 }],
+          success_url: `${WEB_APP_URL}/billing?addon=success&session_id={CHECKOUT_SESSION_ID}`,
+          cancel_url: `${WEB_APP_URL}/billing`,
+          metadata,
+          subscription_data: { metadata, description: "FieldOps Inventory Management" },
+        }, { idempotencyKey: `hs-inv-${companyId}-${Math.floor(Date.now() / 1_800_000)}` });
         return jsonResponse({ url: session.url });
       }
 

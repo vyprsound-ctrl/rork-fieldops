@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   BarChart3,
@@ -18,6 +19,7 @@ import {
   Search,
   Settings,
   Car,
+  Package,
   Users,
   UsersRound,
 } from "lucide-react";
@@ -34,6 +36,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ROLE_TITLE, shortAddress, type Permission } from "@/lib/domain";
+import { inventoryStatus } from "@/lib/inventory";
 import { useCustomers, useJobs } from "@/lib/queries";
 import { useSession, useWorkspace, type Workspace } from "@/lib/session";
 import { JobPanel } from "./JobPanel";
@@ -72,6 +75,7 @@ const NAV: NavItem[] = [
   { to: "/invoices", label: "Invoices", icon: Receipt, needs: "invoicesRead" },
   { to: "/recurring", label: "Recurring", icon: Repeat, needs: "customersReadAll" },
   { to: "/vehicles", label: "Vehicles", icon: Car, show: canSeeVehicles },
+  { to: "/inventory", label: "Inventory", icon: Package },
   { to: "/messages", label: "Messages", icon: MessageCircle, show: canSeeMessages },
   { to: "/reports", label: "Reports", icon: BarChart3, show: canSeeReports },
   { to: "/team", label: "Team", icon: UsersRound, needs: "usersRead" },
@@ -81,8 +85,10 @@ const NAV: NavItem[] = [
 
 function useNav() {
   const ws = useWorkspace();
+  // Inventory stays out of the menu until the add-on is on sale or the company has it.
+  const inventory = useQuery({ queryKey: ["inventory", "status"], queryFn: inventoryStatus });
   return NAV.filter(
-    (n) => (!n.needs || ws.can(n.needs)) && (!n.ownerOnly || ws.me.role === "owner") && (!n.show || n.show(ws)),
+    (n) => (n.to !== "/inventory" || inventory.data?.visible === true) && (!n.needs || ws.can(n.needs)) && (!n.ownerOnly || ws.me.role === "owner") && (!n.show || n.show(ws)),
   );
 }
 

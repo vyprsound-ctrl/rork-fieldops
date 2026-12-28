@@ -1,5 +1,6 @@
 import { corsHeaders, createAdminClient, jsonResponse } from "../_shared/auth.ts";
 import { isStripeConfigured, StripeError, stripeRequest, verifyStripeSignature } from "../_shared/stripe.ts";
+import { refundInventoryCharge } from "../_shared/inventorySubscriptions.ts";
 import { syncStripeSubscription } from "../_shared/webSubscriptions.ts";
 
 /// The authoritative source of payment truth.
@@ -146,7 +147,8 @@ Deno.serve(async (req) => {
         break;
 
       case "charge.refunded":
-        outcome = await handleChargeRefunded(admin, object, companyId);
+        outcome = !event.account && isStripeConfigured() ? await refundInventoryCharge(admin, object) : "notInventoryRefund";
+        if (outcome === "notInventoryRefund") outcome = await handleChargeRefunded(admin, object, companyId);
         break;
 
       case "account.updated":

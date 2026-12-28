@@ -28,6 +28,7 @@ import Messages from "./pages/Messages";
 import Recurring from "./pages/Recurring";
 import Reports from "./pages/Reports";
 import Vehicles from "./pages/Vehicles";
+import Inventory from "./pages/Inventory";
 import SignIn from "./pages/auth/SignIn";
 import SignUp from "./pages/auth/SignUp";
 import CompanySetup from "./pages/auth/CompanySetup";
@@ -131,6 +132,7 @@ function Gate() {
             <Route path="/messages" element={<When test={canSeeMessages}><Messages /></When>} />
             <Route path="/recurring" element={<Allowed permission="customersReadAll"><Recurring /></Allowed>} />
             <Route path="/reports" element={<When test={canSeeReports}><Reports /></When>} />
+            <Route path="/inventory" element={<Inventory />} />
             <Route path="/vehicles" element={<When test={canSeeVehicles}><Vehicles /></When>} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

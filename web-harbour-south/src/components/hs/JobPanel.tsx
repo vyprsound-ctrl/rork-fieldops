@@ -1,3 +1,4 @@
+import { JobMaterials } from "./inventoryParts";
 import { useEffect, useState } from "react";
 import {
   CalendarClock,
@@ -297,6 +298,8 @@ function JobBody({ detail, onClose }: { detail: JobDetail; onClose: () => void }
           <p className="text-xs text-muted-foreground">Serial {detail.equipment.serial_number}</p>
         </Section>
       )}
+
+      {ws.can("jobsReadAll") && <JobMaterials jobId={detail.job.id} currency={ws.company.currency_code} />}
 
       {ws.can("jobNotesRead") && <NotesSection detail={detail} />}
 

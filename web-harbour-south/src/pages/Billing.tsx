@@ -5,6 +5,7 @@ import { Apple, Check, CreditCard, ExternalLink, Loader2, ShieldCheck } from "lu
 import { toast } from "sonner";
 
 import { Page } from "@/components/hs/AppShell";
+import { InventoryAddOn } from "@/components/hs/InventoryAddOn";
 import { LoadingRows, PageHeader } from "@/components/hs/primitives";
 import { ToneBadge } from "@/components/hs/crm";
 import { Button } from "@/components/ui/button";
@@ -115,6 +116,7 @@ export default function Billing() {
       ) : (
         <>
           <CurrentPlan state={s} busy={busy} onManage={manage} showManage={onStripe} />
+          <InventoryAddOn />
 
           {onApple ? (
             <div className="card-surface mt-6 flex items-start gap-4 px-6 py-5">
