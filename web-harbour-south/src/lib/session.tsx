@@ -84,6 +84,9 @@ export function createCompany(input: CompanySetupInput): Promise<void> {
       p_owner_name: input.owner_name,
     });
     if (error) throw new Error("Couldn't create your company. Try again, or contact help@harboursouth.us.");
+    const {data}=await supabase.auth.getSession();
+    const code=data.session?.user.user_metadata?.partner_ref;
+    if(typeof code==='string'&&code){const {attributeSignup,bindReferralToCompany}=await import('./affiliates');await attributeSignup(code);await bindReferralToCompany()}
     await supabase.auth.updateUser({ data: { pending_company_setup: false } });
   })().finally(() => {
     provisioning = null;

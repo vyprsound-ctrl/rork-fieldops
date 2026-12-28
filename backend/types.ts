@@ -5036,6 +5036,716 @@ export type Database = {
           },
         ]
       }
+      partner_alerts: {
+        Row: {
+          alert_type: string
+          commission_id: string | null
+          created_at: string
+          created_by: string | null
+          details: NonNullable<Json>
+          id: string
+          partner_id: string
+          referral_id: string | null
+          resolution_note: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          severity: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          alert_type: string
+          commission_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          details?: NonNullable<Json>
+          id?: string
+          partner_id: string
+          referral_id?: string | null
+          resolution_note?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          severity?: string
+          status?: string
+        }
+        Update: {
+          alert_type?: string
+          commission_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          details?: NonNullable<Json>
+          id?: string
+          partner_id?: string
+          referral_id?: string | null
+          resolution_note?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          severity?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_alerts_commission_id_fkey"
+            columns: ["commission_id"]
+            isOneToOne: false
+            referencedRelation: "partner_commissions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partner_alerts_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partner_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partner_alerts_referral_id_fkey"
+            columns: ["referral_id"]
+            isOneToOne: false
+            referencedRelation: "partner_referrals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partner_clicks: {
+        Row: {
+          code: string
+          created_at: string
+          id: string
+          ip_hash: string | null
+          landing_path: string | null
+          link_id: string | null
+          partner_id: string
+          referrer: string | null
+          user_agent_hash: string | null
+          visitor_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          id?: string
+          ip_hash?: string | null
+          landing_path?: string | null
+          link_id?: string | null
+          partner_id: string
+          referrer?: string | null
+          user_agent_hash?: string | null
+          visitor_id?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          id?: string
+          ip_hash?: string | null
+          landing_path?: string | null
+          link_id?: string | null
+          partner_id?: string
+          referrer?: string | null
+          user_agent_hash?: string | null
+          visitor_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_clicks_link_id_fkey"
+            columns: ["link_id"]
+            isOneToOne: false
+            referencedRelation: "partner_links"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partner_clicks_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partner_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partner_commission_plans: {
+        Row: {
+          commission_bps: number
+          created_at: string
+          fixed_cents: number | null
+          hold_days: number
+          id: string
+          is_active: boolean
+          is_default: boolean
+          name: string
+          partner_id: string | null
+          payout_threshold_cents: number
+          recurring_months: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          commission_bps: number
+          created_at?: string
+          fixed_cents?: number | null
+          hold_days?: number
+          id?: string
+          is_active?: boolean
+          is_default?: boolean
+          name: string
+          partner_id?: string | null
+          payout_threshold_cents?: number
+          recurring_months?: number
+          updated_at?: string
+        }
+        Update: {
+          commission_bps?: number
+          created_at?: string
+          fixed_cents?: number | null
+          hold_days?: number
+          id?: string
+          is_active?: boolean
+          is_default?: boolean
+          name?: string
+          partner_id?: string | null
+          payout_threshold_cents?: number
+          recurring_months?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_plans_partner_fk"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partner_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partner_commissions: {
+        Row: {
+          amount_paid_cents: number
+          available_at: string
+          billing_period: string | null
+          commission_bps: number
+          commission_cents: number
+          company_id: string
+          created_at: string
+          id: string
+          partner_id: string
+          payout_id: string | null
+          plan_id: string | null
+          referral_id: string
+          reversal_reason: string | null
+          reversed_at: string | null
+          rule_snapshot: Json | null
+          source: string
+          status: string
+          stripe_invoice_id: string
+          stripe_subscription_id: string | null
+          tier_id: string | null
+          updated_at: string
+          verified_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_paid_cents: number
+          available_at: string
+          billing_period?: string | null
+          commission_bps: number
+          commission_cents: number
+          company_id: string
+          created_at?: string
+          id?: string
+          partner_id: string
+          payout_id?: string | null
+          plan_id?: string | null
+          referral_id: string
+          reversal_reason?: string | null
+          reversed_at?: string | null
+          rule_snapshot?: Json | null
+          source?: string
+          status?: string
+          stripe_invoice_id: string
+          stripe_subscription_id?: string | null
+          tier_id?: string | null
+          updated_at?: string
+          verified_at?: string
+        }
+        Update: {
+          amount_paid_cents?: number
+          available_at?: string
+          billing_period?: string | null
+          commission_bps?: number
+          commission_cents?: number
+          company_id?: string
+          created_at?: string
+          id?: string
+          partner_id?: string
+          payout_id?: string | null
+          plan_id?: string | null
+          referral_id?: string
+          reversal_reason?: string | null
+          reversed_at?: string | null
+          rule_snapshot?: Json | null
+          source?: string
+          status?: string
+          stripe_invoice_id?: string
+          stripe_subscription_id?: string | null
+          tier_id?: string | null
+          updated_at?: string
+          verified_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_commissions_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partner_commissions_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partner_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partner_commissions_payout_fk"
+            columns: ["payout_id"]
+            isOneToOne: false
+            referencedRelation: "partner_payouts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partner_commissions_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "partner_commission_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partner_commissions_referral_id_fkey"
+            columns: ["referral_id"]
+            isOneToOne: false
+            referencedRelation: "partner_referrals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partner_links: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          partner_id: string
+          slug: string
+          updated_at: string
+          utm_campaign: string | null
+          utm_medium: string | null
+          utm_source: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          partner_id: string
+          slug: string
+          updated_at?: string
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          partner_id?: string
+          slug?: string
+          updated_at?: string
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_links_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partner_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partner_payouts: {
+        Row: {
+          admin_note: string | null
+          amount_cents: number
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string
+          currency: string
+          failure_reason: string | null
+          id: string
+          method: string
+          paid_at: string | null
+          paid_by: string | null
+          partner_id: string
+          requested_by: string | null
+          status: string
+          stripe_account_id: string | null
+          stripe_payout_id: string | null
+          stripe_transfer_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_note?: string | null
+          amount_cents: number
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          currency?: string
+          failure_reason?: string | null
+          id?: string
+          method?: string
+          paid_at?: string | null
+          paid_by?: string | null
+          partner_id: string
+          requested_by?: string | null
+          status?: string
+          stripe_account_id?: string | null
+          stripe_payout_id?: string | null
+          stripe_transfer_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          admin_note?: string | null
+          amount_cents?: number
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          currency?: string
+          failure_reason?: string | null
+          id?: string
+          method?: string
+          paid_at?: string | null
+          paid_by?: string | null
+          partner_id?: string
+          requested_by?: string | null
+          status?: string
+          stripe_account_id?: string | null
+          stripe_payout_id?: string | null
+          stripe_transfer_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_payouts_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partner_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partner_plan_rates: {
+        Row: {
+          billing_period: string | null
+          commission_bps: number
+          created_at: string
+          id: string
+          plan_id: string
+          tier_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          billing_period?: string | null
+          commission_bps: number
+          created_at?: string
+          id?: string
+          plan_id: string
+          tier_id: string
+        }
+        Update: {
+          billing_period?: string | null
+          commission_bps?: number
+          created_at?: string
+          id?: string
+          plan_id?: string
+          tier_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_plan_rates_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "partner_commission_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partner_profiles: {
+        Row: {
+          admin_notes: string | null
+          approved_at: string | null
+          channels: string | null
+          code: string
+          commission_bps: number
+          company_name: string | null
+          country_code: string | null
+          created_at: string
+          display_name: string
+          fraud_score: number
+          id: string
+          legal_name: string | null
+          payout_email: string | null
+          payout_method: string
+          plan_id: string | null
+          promotion: string | null
+          status: string
+          status_reason: string | null
+          stripe_account_id: string | null
+          stripe_charges_enabled: boolean
+          stripe_details_submitted: boolean
+          stripe_payouts_enabled: boolean
+          stripe_requirements_due: string | null
+          tax_id_last4: string | null
+          terms_accepted_at: string | null
+          terms_version: string | null
+          updated_at: string
+          user_id: string
+          website: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          admin_notes?: string | null
+          approved_at?: string | null
+          channels?: string | null
+          code: string
+          commission_bps?: number
+          company_name?: string | null
+          country_code?: string | null
+          created_at?: string
+          display_name: string
+          fraud_score?: number
+          id?: string
+          legal_name?: string | null
+          payout_email?: string | null
+          payout_method?: string
+          plan_id?: string | null
+          promotion?: string | null
+          status?: string
+          status_reason?: string | null
+          stripe_account_id?: string | null
+          stripe_charges_enabled?: boolean
+          stripe_details_submitted?: boolean
+          stripe_payouts_enabled?: boolean
+          stripe_requirements_due?: string | null
+          tax_id_last4?: string | null
+          terms_accepted_at?: string | null
+          terms_version?: string | null
+          updated_at?: string
+          user_id: string
+          website?: string | null
+        }
+        Update: {
+          admin_notes?: string | null
+          approved_at?: string | null
+          channels?: string | null
+          code?: string
+          commission_bps?: number
+          company_name?: string | null
+          country_code?: string | null
+          created_at?: string
+          display_name?: string
+          fraud_score?: number
+          id?: string
+          legal_name?: string | null
+          payout_email?: string | null
+          payout_method?: string
+          plan_id?: string | null
+          promotion?: string | null
+          status?: string
+          status_reason?: string | null
+          stripe_account_id?: string | null
+          stripe_charges_enabled?: boolean
+          stripe_details_submitted?: boolean
+          stripe_payouts_enabled?: boolean
+          stripe_requirements_due?: string | null
+          tax_id_last4?: string | null
+          terms_accepted_at?: string | null
+          terms_version?: string | null
+          updated_at?: string
+          user_id?: string
+          website?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_profiles_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "partner_commission_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partner_referrals: {
+        Row: {
+          clicked_at: string
+          code: string
+          converted_at: string | null
+          created_at: string
+          exclusion_reason: string | null
+          expires_at: string
+          id: string
+          ip_hash: string | null
+          link_id: string | null
+          partner_id: string
+          referred_company_id: string | null
+          referred_user_id: string | null
+          signed_up_at: string | null
+          status: string
+          updated_at: string
+          user_agent_hash: string | null
+          visitor_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          clicked_at?: string
+          code: string
+          converted_at?: string | null
+          created_at?: string
+          exclusion_reason?: string | null
+          expires_at?: string
+          id?: string
+          ip_hash?: string | null
+          link_id?: string | null
+          partner_id: string
+          referred_company_id?: string | null
+          referred_user_id?: string | null
+          signed_up_at?: string | null
+          status?: string
+          updated_at?: string
+          user_agent_hash?: string | null
+          visitor_id?: string | null
+        }
+        Update: {
+          clicked_at?: string
+          code?: string
+          converted_at?: string | null
+          created_at?: string
+          exclusion_reason?: string | null
+          expires_at?: string
+          id?: string
+          ip_hash?: string | null
+          link_id?: string | null
+          partner_id?: string
+          referred_company_id?: string | null
+          referred_user_id?: string | null
+          signed_up_at?: string | null
+          status?: string
+          updated_at?: string
+          user_agent_hash?: string | null
+          visitor_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_referrals_link_id_fkey"
+            columns: ["link_id"]
+            isOneToOne: false
+            referencedRelation: "partner_links"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partner_referrals_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partner_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partner_referrals_referred_company_id_fkey"
+            columns: ["referred_company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partner_resources: {
+        Row: {
+          content: string | null
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          kind: string
+          sort_order: number
+          title: string
+          updated_at: string
+          url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          content?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          kind?: string
+          sort_order?: number
+          title: string
+          updated_at?: string
+          url?: string | null
+        }
+        Update: {
+          content?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          kind?: string
+          sort_order?: number
+          title?: string
+          updated_at?: string
+          url?: string | null
+        }
+        Relationships: []
+      }
+      partner_terms_versions: {
+        Row: {
+          body: string
+          created_at: string
+          effective_at: string
+          id: string
+          is_current: boolean
+          published_by: string | null
+          title: string
+          version: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          effective_at?: string
+          id?: string
+          is_current?: boolean
+          published_by?: string | null
+          title?: string
+          version: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          effective_at?: string
+          id?: string
+          is_current?: boolean
+          published_by?: string | null
+          title?: string
+          version?: string
+        }
+        Relationships: []
+      }
       payment_intents: {
         Row: {
           amount_cents: number
@@ -7419,6 +8129,9 @@ export type Database = {
         Args: { p: Database["public"]["Enums"]["app_permission"] }
         Returns: boolean
       }
+      hs_access: { Args: { op: string; p?: Json }; Returns: Json }
+      hs_control_api: { Args: { op: string; p?: Json }; Returns: Json }
+      hs_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
       inventory_active: { Args: { p_company: string }; Returns: boolean }
       inventory_apply: {
         Args: {
@@ -7722,6 +8435,105 @@ export type Database = {
           p_interval?: number
         }
         Returns: string
+      }
+      partner_admin_payout: {
+        Args: {
+          p_action: string
+          p_note?: string
+          p_payout: string
+          p_transfer_id?: string
+        }
+        Returns: string
+      }
+      partner_admin_profile: { Args: { p_partner: string }; Returns: Json }
+      partner_admin_release_due: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      partner_admin_set_fraud: {
+        Args: { p_note?: string; p_partner: string; p_score: number }
+        Returns: undefined
+      }
+      partner_admin_set_plan: {
+        Args: { p_partner: string; p_plan: string }
+        Returns: undefined
+      }
+      partner_admin_set_status: {
+        Args: { p_partner: string; p_reason?: string; p_status: string }
+        Returns: undefined
+      }
+      partner_attribute_signup: {
+        Args: {
+          p_code: string
+          p_ip_hash?: string
+          p_user_agent?: string
+          p_visitor_id?: string
+        }
+        Returns: string
+      }
+      partner_bind_referral_to_company: {
+        Args: { p_code?: string; p_visitor_id?: string }
+        Returns: string
+      }
+      partner_dashboard_stats: { Args: { p_partner?: string }; Returns: Json }
+      partner_is_mine: { Args: { p_partner: string }; Returns: boolean }
+      partner_my_id: { Args: Record<PropertyKey, never>; Returns: string }
+      partner_publish_plan: { Args: { chosen: string }; Returns: undefined }
+      partner_record_click: {
+        Args: {
+          p_code: string
+          p_ip_hash?: string
+          p_landing_path?: string
+          p_referrer?: string
+          p_user_agent?: string
+          p_visitor_id?: string
+        }
+        Returns: string
+      }
+      partner_record_commission: {
+        Args: {
+          p_amount_paid_cents: number
+          p_billing_period?: string
+          p_company_id: string
+          p_period_end?: string
+          p_period_start?: string
+          p_stripe_invoice_id: string
+          p_stripe_subscription_id: string
+          p_tier_id?: string
+        }
+        Returns: string
+      }
+      partner_release_due_commissions: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      partner_request_payout: {
+        Args: { p_amount_cents?: number }
+        Returns: string
+      }
+      partner_resolve_plan: {
+        Args: { p_partner: string; p_period?: string; p_tier?: string }
+        Returns: {
+          commission_bps: number
+          hold_days: number
+          payout_threshold_cents: number
+          plan_id: string
+          recurring_months: number
+        }[]
+      }
+      partner_reverse_commission: {
+        Args: { p_reason?: string; p_stripe_invoice_id: string }
+        Returns: string
+      }
+      partner_sync_stripe_account: {
+        Args: {
+          p_charges: boolean
+          p_details: boolean
+          p_due?: string
+          p_payouts: boolean
+          p_stripe_account_id: string
+        }
+        Returns: undefined
       }
       payment_terms_days: { Args: { p_label: string }; Returns: number }
       push_caller_is_service_role: {

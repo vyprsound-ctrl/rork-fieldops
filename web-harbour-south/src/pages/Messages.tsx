@@ -391,12 +391,14 @@ function ReportDialog({
   onSubmit: (reason: string, details: string) => Promise<unknown>;
 }) {
   const [reason, setReason] = useState("harassment");
+  const [scope,setScope]=useState("Message");
   const [details, setDetails] = useState("");
   const [busy, setBusy] = useState(false);
   const submit = async () => {
     setBusy(true);
     try {
-      await onSubmit(reason, details);
+      const custom = ["Misleading activity", "Prohibited personal information", "Inappropriate content"].includes(reason);
+      await onSubmit(custom ? "other" : reason, `${scope}${custom ? ` · ${reason}` : ""}: ${details}`.slice(0,1000));
       toast.success("Thanks. The message has been reported and will be reviewed.");
       setDetails("");
       onClose();
@@ -410,17 +412,18 @@ function ReportDialog({
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-[440px]">
         <DialogHeader>
-          <DialogTitle>Report this message</DialogTitle>
-          <DialogDescription>Reports are reviewed within 24 hours. Abusive users are removed.</DialogDescription>
+          <DialogTitle>Report misconduct</DialogTitle>
+          <DialogDescription>Select the message as evidence and describe any wider conversation context.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">
+          <select aria-label="Report scope" className="rounded-md border p-2" value={scope} onChange={e=>setScope(e.target.value)}><option>Message</option><option>Conversation</option></select>
           <Field label="What's wrong?">
             <Select value={reason} onValueChange={setReason}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {REPORT_REASONS.map((r) => (
+                {[...REPORT_REASONS,...["Misleading activity","Prohibited personal information","Inappropriate content"].map(id=>({id,label:id}))].map((r) => (
                   <SelectItem key={r.id} value={r.id}>
                     {r.label}
                   </SelectItem>

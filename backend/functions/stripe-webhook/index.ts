@@ -146,13 +146,21 @@ Deno.serve(async (req) => {
         outcome = await handlePaymentFailed(admin, object, "cancelled");
         break;
 
-      case "charge.refunded":
+      case "charge.refunded": {
+        const refundInvoiceId = typeof object.invoice === "string" ? object.invoice : null;
+        let affiliateOutcome: string | null = null;
+        if (!event.account && refundInvoiceId) {
+          const { data: reversedId } = await admin.rpc("partner_reverse_commission", { p_stripe_invoice_id: refundInvoiceId, p_reason: "Subscription charge refunded." });
+          if (reversedId) affiliateOutcome = "partnerCommissionReversed";
+        }
         outcome = !event.account && isStripeConfigured() ? await refundInventoryCharge(admin, object) : "notInventoryRefund";
-        if (outcome === "notInventoryRefund") outcome = await handleChargeRefunded(admin, object, companyId);
+        if (outcome === "notInventoryRefund") outcome = affiliateOutcome ?? await handleChargeRefunded(admin, object, companyId);
         break;
+      }
 
       case "account.updated":
-        outcome = await handleAccountUpdated(admin, object, companyId);
+        outcome = event.account ? await syncPartnerAccount(admin, object) : await handleAccountUpdated(admin, object, companyId);
+        if (outcome === "noPartnerAccount" && event.account) outcome = await handleAccountUpdated(admin, object, companyId);
         break;
 
       // ---------- Platform checkout: web subscription or SMS credits -------
@@ -380,6 +388,23 @@ async function handlePaymentFailed(
 /// re-checks `charges_enabled` from the row updated immediately above and is
 /// idempotent. It changes the payment model only — no subscription benefit.
 // deno-lint-ignore no-explicit-any
+// Partner Connect payout accounts report charges/payouts enablement here
+// (connected-account event). Matched by stripe_account_id server-side.
+// deno-lint-ignore no-explicit-any
+async function syncPartnerAccount(admin: any, account: Record<string, unknown>): Promise<string> {
+  const id = String(account.id ?? "");
+  if (!id.startsWith("acct_")) return "noPartnerAccount";
+  const { data } = await admin.from("partner_profiles").select("id").eq("stripe_account_id", id).maybeSingle();
+  if (!data) return "noPartnerAccount";
+  const req = (account.requirements ?? {}) as { currently_due?: string[] };
+  await admin.rpc("partner_sync_stripe_account", {
+    p_stripe_account_id: id, p_charges: account.charges_enabled ?? false,
+    p_payouts: account.payouts_enabled ?? false, p_details: account.details_submitted ?? false,
+    p_due: req.currently_due?.join(", ") ?? null,
+  });
+  return "partnerAccountSynced";
+}
+
 async function handleAccountUpdated(
   admin: any,
   account: Record<string, unknown>,
@@ -628,6 +653,24 @@ async function handleSubscriptionInvoice(
   } else if (subscriptionId) {
     await admin.from("company_subscriptions").update({ last_payment_failure: null })
       .eq("stripe_subscription_id", subscriptionId).eq("store", "stripe");
+    // Partner commission: ONLY from this signature-verified paid invoice.
+    // Amount is Stripe's amount_paid; company/tier come from our own rows.
+    const amountPaid = Number(invoice.amount_paid ?? 0);
+    const invoiceId = String(invoice.id ?? "");
+    if (invoice.currency === "usd" && invoice.status === "paid" && !invoice.paid_out_of_band && amountPaid > 0 && invoiceId.startsWith("in_")) {
+      const { data: subRow } = await admin.from("company_subscriptions")
+        .select("company_id,tier_id,billing_period").eq("store","stripe").eq("stripe_subscription_id", subscriptionId).maybeSingle();
+      if(!subRow || (companyId && companyId!==subRow.company_id))return outcome;
+      const lines = ((invoice.lines as {data?:unknown})?.data ?? []) as Array<{ period?: { start?: number; end?: number } }>;
+      const periodStart = lines[0]?.period?.start ? new Date(Number(lines[0].period.start) * 1000).toISOString() : null;
+      const periodEnd = lines[0]?.period?.end ? new Date(Number(lines[0].period.end) * 1000).toISOString() : null;
+      await admin.rpc("partner_record_commission", {
+        p_stripe_invoice_id: invoiceId, p_stripe_subscription_id: subscriptionId,
+        p_company_id: subRow.company_id, p_amount_paid_cents: amountPaid,
+        p_tier_id: subRow?.tier_id ?? null, p_billing_period: subRow.billing_period,
+        p_period_start: periodStart, p_period_end: periodEnd,
+      });
+    }
   }
   return outcome;
 }

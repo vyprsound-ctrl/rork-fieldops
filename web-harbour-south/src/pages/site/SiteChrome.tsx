@@ -95,7 +95,7 @@ export function SiteHeader({ tone = "dark" }: { tone?: "dark" | "light" }) {
 export function SiteFooter() {
   return (
     <footer className="bg-brand-navy text-white/70">
-      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 md:grid-cols-[1.4fr_1fr_1fr]">
+      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
           <div className="flex items-center gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-white">
@@ -116,6 +116,15 @@ export function SiteFooter() {
             { label: "FAQ", href: "/#faq" },
             { label: "Contact us", href: CONTACT_PATH },
             { label: "Office log in", href: loginHref() },
+          ]}
+        />
+        <FooterCol
+          title="Partners"
+          links={[
+            { label: "Affiliate Programme", href: "/affiliate" },
+            { label: "Affiliate Terms and Conditions", href: "/affiliate/terms" },
+            { label: "Affiliate Login", href: "/affiliate/login" },
+            { label: "Apply to join", href: "/affiliate/apply" },
           ]}
         />
         <FooterCol

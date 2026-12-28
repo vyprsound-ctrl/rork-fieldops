@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Loader2 } from "lucide-react";
@@ -155,10 +155,14 @@ function ToOfficeApp() {
  * The public website: landing, contact and the four legal pages the iPhone
  * app links to. These never depend on sign-in.
  */
+const Control = lazy(() => import('./pages/Control'));
+const Partners = lazy(() => import('./pages/Affiliates'));
 function PublicSite() {
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
+      <Route path="/control" element={<Suspense fallback={<Loader2 />}><Control /></Suspense>} />
+      <Route path="/affiliate/*" element={<Suspense fallback={<Loader2 />}><Partners /></Suspense>} />
       <Route path="/welcome" element={<Navigate to="/" replace />} />
       <Route path={CONTACT_PATH} element={<Contact />} />
       {LEGAL_DOCS.map((doc) => (
