@@ -10,7 +10,8 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/lib/supabase";
-import { planTiers, type PlanTier } from "@/lib/billing";
+import { PLANS } from "@/lib/publicPlans";
+import { effectivePlan, planLabel } from "@/lib/affiliates";
 import { SiteFooter, SiteHeader, usePageTitle } from "./site/SiteChrome";
 import {
   attributeSignup, bindReferralToCompany, commissionLabel, fmtDate, myProfile, partnerConnect,
@@ -66,21 +67,52 @@ function TrackPage({ code }: { code: string }) {
 }
 
 /* ---------------------------------------------------------------- landing */
-function Landing() {
-  usePageTitle("Partner Programme — Harbour South FieldOps");
-  const [bps, setBps] = useState<number | null>(null);
-  const [holdDays, setHoldDays] = useState<number | null>(null);
-  const [threshold, setThreshold] = useState<number | null>(null);
-  const [months, setMonths] = useState<number | null>(null);
-  const [tiers, setTiers] = useState<PlanTier[]>([]);
-  const [customers, setCustomers] = useState(25);
-  useEffect(() => {
-    supabase.from("partner_commission_plans").select("commission_bps,hold_days,payout_threshold_cents,recurring_months").eq("is_default", true).maybeSingle()
-      .then(({ data }) => { if (data?.commission_bps) { setBps(data.commission_bps); setHoldDays(data.hold_days); setThreshold(data.payout_threshold_cents); setMonths(data.recurring_months); } });
-    planTiers().then(setTiers).catch(() => setTiers([]));
-  }, []);
+function usePublicRate(){
+ const [plan,setPlan]=useState<PartnerPlan|null>(null);
+ useEffect(()=>{
+ const refresh=()=>{void supabase.from('partner_commission_plans').select('*').eq('is_default',true).eq('is_active',true).maybeSingle().then(({data})=>setPlan(data?.commission_bps?data:null))};
+ refresh(); window.addEventListener('focus',refresh);return ()=>window.removeEventListener('focus',refresh);
+ },[]);
+ return {bps:plan?.commission_bps??null,months:plan?.recurring_months??null,threshold:plan?.payout_threshold_cents??null,holdDays:plan?.hold_days??null};
+}
+function Estimator({bps,months}:{bps:number|null;months:number|null}){
+ const tiers=PLANS.map(p=>({...p,display_name:p.name,base_cents:p.monthly}));
+ const [customers,setCustomers]=useState(25);
   const team = tiers.find((t) => t.id === "team") ?? tiers[1];
   const monthlyPer = team && bps !== null ? Math.round(team.base_cents * bps / 10000) : null;
+ return (      <section className="bg-secondary/60">
+        <div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 md:grid-cols-2">
+          <div>
+            <h2 className="text-2xl font-bold">What you could earn</h2>
+            <p className="mt-3 text-muted-foreground">{team && monthlyPer !== null ? <>On the Team plan ({usd(team.base_cents)}/month), each paying customer earns you <strong className="text-foreground">{usd(monthlyPer)}/month</strong> at {pct(bps!)}.</> : "No standard commission rate is currently published."}</p>
+            <div className="mt-6 space-y-4">
+              <div><Label>Paying customers you introduce: {customers}</Label>
+                <input type="range" min={1} max={100} value={customers} onChange={(e) => setCustomers(Number(e.target.value))} className="w-full accent-[#f26522]" /></div>
+              <p className="text-[28px] font-bold">{monthlyPer !== null ? usd(monthlyPer * customers) : "—"}<span className="text-base font-medium text-muted-foreground"> / month at {customers} customers</span></p>
+              <p className="text-sm text-muted-foreground">{months === 0 ? "No month limit." : months === 1 ? "First eligible payment only." : months ? `For up to ${months} months per customer.` : ""} Annual plans pay the same percentage of the amount Stripe actually collects. Revised rates apply prospectively only.</p>
+            </div>
+          </div>
+          <Card><CardHeader><CardTitle>Subscription plans you can earn on</CardTitle></CardHeader><CardContent className="space-y-3">
+            {(tiers.length ? tiers : []).map((t) => (
+              <div key={t.id} className="flex items-center justify-between border-b pb-3 last:border-0 last:pb-0">
+                <div><p className="font-semibold">{t.display_name}</p><p className="text-sm text-muted-foreground">{t.tagline}</p></div>
+                <div className="text-right"><p className="font-semibold">{usd(t.base_cents)}/mo</p>{bps !== null && <p className="text-sm text-brand-orange">{pct(bps)} · you earn {usd(Math.round(t.base_cents * bps / 10000))}</p>}</div>
+              </div>
+            ))}
+            <p className="pt-2 text-xs text-muted-foreground">Commissions need Stripe-verified payment — trials and unpaid invoices earn nothing, and refunds reverse the related commission.</p>
+          </CardContent></Card>
+        </div>
+      </section>);
+}
+function AccountRate({profile}:{profile:PartnerProfile}){
+ const [plans,setPlans]=useState<PartnerPlan[]>([]);
+ useEffect(()=>{const refresh=()=>{void supabase.from('partner_commission_plans').select('*').eq('is_active',true).then(({data})=>setPlans(data??[]))};refresh();window.addEventListener('focus',refresh);return ()=>window.removeEventListener('focus',refresh)},[profile.id,profile.plan_id]);
+ const plan=effectivePlan(plans,profile);
+ return <div className="mb-6 rounded-xl border bg-card p-4">Your commission · <strong>{planLabel(plan)}</strong> {plan && <> · {plan.name} · {plan.hold_days}-day hold · {usd(plan.payout_threshold_cents)} minimum payout</>}<p className="text-sm text-muted-foreground">Only approved partners earn on eligible payments.</p></div>
+}
+function Landing() {
+  usePageTitle("Partner Programme — Harbour South FieldOps");
+  const {bps,holdDays,threshold,months}=usePublicRate();
   return (
     <Chrome>
       <section className="bg-brand-navy text-white">
@@ -95,7 +127,7 @@ function Landing() {
           <div className="mt-10 flex flex-wrap gap-x-8 gap-y-2 text-sm text-white/60">
             <span className="inline-flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-brand-orange" /> Verified by Stripe payments</span>
             {holdDays !== null && <span className="inline-flex items-center gap-2"><HandCoins className="h-4 w-4 text-brand-orange" /> {holdDays}-day hold, then payable</span>}
-            {months !== null && <span className="inline-flex items-center gap-2"><BadgeCheck className="h-4 w-4 text-brand-orange" /> {months} months of commissions per customer</span>}
+            {months !== null && <span className="inline-flex items-center gap-2"><BadgeCheck className="h-4 w-4 text-brand-orange" /> {months === 0 ? "No month limit" : months === 1 ? "First payment only" : `${months} months of commissions per customer`}</span>}
           </div>
         </div>
       </section>
@@ -113,29 +145,7 @@ function Landing() {
         </div>
       </section>
 
-      <section className="bg-secondary/60">
-        <div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 md:grid-cols-2">
-          <div>
-            <h2 className="text-2xl font-bold">What you could earn</h2>
-            <p className="mt-3 text-muted-foreground">{team && monthlyPer !== null ? <>On the Team plan ({usd(team.base_cents)}/month), each paying customer earns you <strong className="text-foreground">{usd(monthlyPer)}/month</strong> at {pct(bps!)}.</> : "Current plan prices and the standard partner rate load above from the live programme settings."}</p>
-            <div className="mt-6 space-y-4">
-              <div><Label>Paying customers you introduce: {customers}</Label>
-                <input type="range" min={1} max={100} value={customers} onChange={(e) => setCustomers(Number(e.target.value))} className="w-full accent-[#f26522]" /></div>
-              <p className="text-[28px] font-bold">{monthlyPer !== null ? usd(monthlyPer * customers) : "—"}<span className="text-base font-medium text-muted-foreground"> / month at {customers} customers</span></p>
-              <p className="text-sm text-muted-foreground">{months !== null ? `For up to ${months} months per customer.` : ""} Annual plans pay the same percentage of the amount Stripe actually collects. Revised rates apply prospectively only.</p>
-            </div>
-          </div>
-          <Card><CardHeader><CardTitle>Subscription plans you can earn on</CardTitle></CardHeader><CardContent className="space-y-3">
-            {(tiers.length ? tiers : []).map((t) => (
-              <div key={t.id} className="flex items-center justify-between border-b pb-3 last:border-0 last:pb-0">
-                <div><p className="font-semibold">{t.display_name}</p><p className="text-sm text-muted-foreground">{t.tagline}</p></div>
-                <div className="text-right"><p className="font-semibold">{usd(t.base_cents)}/mo</p>{bps !== null && <p className="text-sm text-brand-orange">you earn {usd(Math.round(t.base_cents * bps / 10000))}</p>}</div>
-              </div>
-            ))}
-            <p className="pt-2 text-xs text-muted-foreground">Commissions need Stripe-verified payment — trials and unpaid invoices earn nothing, and refunds reverse the related commission.</p>
-          </CardContent></Card>
-        </div>
-      </section>
+      <Estimator bps={bps} months={months}/>
 
       <section className="mx-auto max-w-6xl px-5 py-16">
         <div className="grid gap-10 md:grid-cols-2">
@@ -163,6 +173,7 @@ function Landing() {
 /* ------------------------------------------------------------------ terms */
 function TermsPage() {
   usePageTitle("Partner Terms — Harbour South");
+  const {bps,months}=usePublicRate();
   const [terms, setTerms] = useState<PartnerTerms | null>(null);
   useEffect(() => {
     supabase.from("partner_terms_versions").select("*").eq("is_current", true).maybeSingle().then(({ data }) => setTerms((data as PartnerTerms | null) ?? null));
@@ -172,7 +183,7 @@ function TermsPage() {
       <h1 className="text-3xl font-bold">{terms?.title ?? "Partner Programme Terms"}</h1>
       <p className="mt-2 text-sm text-muted-foreground">Version {terms?.version ?? "2026-12-28"}</p>
       <div className="prose mt-8 whitespace-pre-line leading-relaxed text-muted-foreground">{terms?.body ?? "The current partner terms are unavailable right now — please check back shortly or contact help@harboursouth.us."}</div>
-    </main></Chrome>
+    </main><Estimator bps={bps} months={months}/></Chrome>
   );
 }
 
@@ -385,6 +396,7 @@ function Dashboard({ tab }: { tab: string }) {
             <span>{profile.status === "pending" ? "Your application is under review. Your tracked link is ready below, but commissions start only once you're approved." : `This partner account is ${profile.status}${profile.status_reason ? `: ${profile.status_reason}` : ". Contact help@harboursouth.us if you think this is a mistake."}`}</span>
           </p>
         )}
+        <AccountRate profile={profile}/>
         {activeTab === "overview" && <Overview profile={profile} stats={stats} reload={load} />}
         {activeTab === "links" && <LinksTab profile={profile} reload={load} />}
         {activeTab === "commissions" && <CommissionsTab profile={profile} />}

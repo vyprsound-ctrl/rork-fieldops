@@ -34,7 +34,7 @@ export interface PartnerAlert { id: string; partner_id: string; referral_id: str
 export interface PartnerStats { clicks: number; signups: number; converted: number; excluded: number; hold_cents: number; payable_cents: number; pending_payout_cents: number; paid_cents: number; lifetime_cents: number; reversed_cents: number; open_alerts: number; }
 
 export const usd = (cents: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
-export const pct = (bps: number) => `${(bps / 100).toFixed(bps % 100 === 0 ? 0 : 1)}%`;
+export const pct = (bps: number) => `${bps / 100}%`;
 export const fmtDate = (iso: string | null) => iso ? new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }).format(new Date(iso)) : "—";
 
 const VISITOR_KEY = "hs_affiliate_visitor";
@@ -85,3 +85,11 @@ export async function partnerConnect(action: "status" | "onboard" | "dashboard")
 export const commissionLabel: Record<CommissionStatus, string> = {
   hold: "On hold", payable: "Payable", payout_pending: "Payout pending", paid: "Paid", reversed: "Reversed", void: "Void",
 };
+
+export function effectivePlan(plans: PartnerPlan[], profile: PartnerProfile) {
+ const active = plans.filter(p=>p.is_active);
+ return active.find(p=>p.id===profile.plan_id) ?? active.find(p=>p.partner_id===profile.id) ?? active.find(p=>p.is_default);
+}
+export function planLabel(plan?: PartnerPlan) {
+ return !plan ? 'Rate unavailable' : plan.fixed_cents ? usd(plan.fixed_cents)+' per eligible payment' : plan.commission_bps ? pct(plan.commission_bps) : 'Rate not published';
+}

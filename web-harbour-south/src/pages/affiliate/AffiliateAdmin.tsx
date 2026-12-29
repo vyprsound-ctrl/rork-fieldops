@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ShieldAlert } from "lucide-react";
+import { effectivePlan, planLabel } from "@/lib/affiliates";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -32,6 +32,7 @@ export function AffiliateAdmin() {
       supabase.from("partner_commission_plans").select("*").order("created_at"),
       supabase.from("partner_resources").select("*").order("sort_order"),
     ]);
+    setFailure(p.error?.message ?? pl.error?.message ?? "");
     setPartners((p.data as PartnerProfile[] | null) ?? []);
     setCommissions((c.data as PartnerCommission[] | null) ?? []);
     setPayouts((po.data as PartnerPayout[] | null) ?? []);
@@ -54,21 +55,23 @@ export function AffiliateAdmin() {
   };
   const filtered = partners.filter((p) => (statusFilter === "all" || p.status === statusFilter) && (`${p.display_name} ${p.code} ${p.company_name ?? ""} ${p.payout_email ?? ""}`.toLowerCase().includes(search.toLowerCase())));
 
-  if (loaded && partners.length === 0) return (
-    <div className="rounded-xl border bg-card p-8 text-center text-muted-foreground">
-      <ShieldAlert className="mx-auto h-8 w-8 text-brand-orange" />
-      <p className="mt-3 font-semibold text-foreground">No partner data visible</p>
-      <p className="mt-1 text-sm">This panel needs an MFA owner-admin session (hs_owner). If you're signed in as one, there are no partners yet.</p>
-    </div>
-  );
-
+  const [failure,setFailure] = useState("");
+  const pending = partners.filter(p=>p.status==='pending');
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div><h2 className="text-[22px] font-bold">Affiliate programme</h2><p className="text-sm text-muted-foreground">{partners.filter((p) => p.status === "approved").length} approved · {partners.filter((p) => p.status === "pending").length} pending · {alerts.length} open alerts</p></div>
         <Button variant="outline" size="sm" onClick={() => void rpc("partner_admin_release_due", {}, "Due commissions released to payable.")}>Release due commissions</Button>
       </div>
-      {msg && <p className="rounded-xl bg-secondary px-4 py-3 text-sm">{msg}</p>}
+      {msg && <p role="status" className="rounded-xl bg-secondary px-4 py-3 text-sm">{msg}</p>}
+      {failure && <p role="alert">Unable to load affiliate data: {failure}</p>}
+      <Card><CardHeader><CardTitle>Applications · {pending.length} pending</CardTitle></CardHeader><CardContent className="space-y-3 text-sm">
+      {!loaded ? 'Loading applications…' : !pending.length && !failure ? 'No applications awaiting review. Approve or decline new applications here.' : null}
+      {pending.map(p=><div key={p.id} className="space-y-2 border-t py-3 break-words"><strong>{p.display_name}</strong> · {fmtDate(p.created_at)} · {planLabel(effectivePlan(plans,p))}
+      <p>{p.company_name} {p.website} {p.country_code}</p><p>{String(Reflect.get(p,'channels')??'')} · {String(Reflect.get(p,'promotion')??'')}</p>
+      <div className="flex gap-2"><Button onClick={()=>void rpc('partner_admin_set_status',{p_partner:p.id,p_status:'approved'},'Application approved.')}>Approve</Button><Button variant="outline" onClick={()=>{if(confirm(`Decline ${p.display_name}’s application?`)) void rpc('partner_admin_set_status',{p_partner:p.id,p_status:'rejected',p_reason:'Application declined'},'Application declined.')}}>Decline</Button></div></div>)}
+      </CardContent></Card>
+      <PlansCard plans={plans} reload={load} setMsg={setMsg} />
 
       <div className="flex flex-wrap gap-3">
         <div className="space-y-2"><Label htmlFor="aa-search">Search partners</Label><Input id="aa-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name, code, company…" /></div>
@@ -84,7 +87,7 @@ export function AffiliateAdmin() {
         <tbody>{filtered.map((p) => (
           <tr key={p.id} className="border-b align-top last:border-0">
             <td className="px-4 py-3"><button type="button" className="font-semibold text-brand-orange hover:underline" onClick={() => void openDetail(p.id)}>{p.display_name}</button><span className="block text-xs text-muted-foreground">{p.legal_name ?? p.company_name ?? ""} · {p.payout_email ?? ""} · applied {fmtDate(p.created_at)}</span></td>
-            <td className="px-4 py-3">{p.code}</td><td className="px-4 py-3">{pct(p.commission_bps)}</td>
+            <td className="px-4 py-3">{p.code}</td><td className="px-4 py-3">{planLabel(effectivePlan(plans,p))}</td>
             <td className="px-4 py-3"><Badge variant={p.status === "approved" ? "default" : "secondary"}>{p.status}</Badge>{p.status_reason && <span className="block text-xs text-muted-foreground">{p.status_reason}</span>}</td>
             <td className="px-4 py-3">{p.fraud_score}</td>
             <td className="px-4 py-3 text-xs">{p.stripe_account_id ? (p.stripe_payouts_enabled ? "payouts on" : "connected, incomplete") : "not connected"}</td>
@@ -92,7 +95,7 @@ export function AffiliateAdmin() {
               {p.status !== "approved" && <Button size="sm" onClick={() => void rpc("partner_admin_set_status", { p_partner: p.id, p_status: "approved" }, `${p.display_name} approved.`)}>Approve</Button>}
               {p.status === "approved" && <Button size="sm" variant="outline" onClick={() => void rpc("partner_admin_set_status", { p_partner: p.id, p_status: "suspended", p_reason: "Under review" }, `${p.display_name} suspended.`)}>Suspend</Button>}
               <Button size="sm" variant="ghost" onClick={() => void rpc("partner_admin_set_status", { p_partner: p.id, p_status: "rejected", p_reason: "Application rejected" }, `${p.display_name} rejected.`)}>Reject</Button>
-              <select aria-label={`Plan for ${p.display_name}`} className="h-8 rounded-lg border bg-card px-2 text-xs" defaultValue={p.plan_id ?? ""} onChange={(e) => { if (e.target.value) void rpc("partner_admin_set_plan", { p_partner: p.id, p_plan: e.target.value }, "Plan updated."); }}>
+              <select aria-label={`Plan for ${p.display_name}`} className="h-8 rounded-lg border bg-card px-2 text-xs" value={p.plan_id ?? ""} onChange={(e) => { if (e.target.value) void rpc("partner_admin_set_plan", { p_partner: p.id, p_plan: e.target.value }, "Plan updated."); }}>
                 <option value="">Plan…</option>{plans.filter((pl) => pl.is_active).map((pl) => <option key={pl.id} value={pl.id}>{pl.name} · {pl.fixed_cents?usd(pl.fixed_cents):pct(pl.commission_bps)}</option>)}
               </select>
               <Button size="sm" variant="ghost" onClick={() => { const v = window.prompt(`Fraud score 0-100 for ${p.display_name}`, String(p.fraud_score)); if (v !== null) void rpc("partner_admin_set_fraud", { p_partner: p.id, p_score: Number(v) }, "Fraud score updated."); }}>Fraud</Button>
@@ -134,7 +137,7 @@ export function AffiliateAdmin() {
         {payouts.every((p) => ["paid", "rejected", "cancelled"].includes(p.status)) && <p className="text-muted-foreground">No payouts waiting. Paid history is on each partner's dashboard.</p>}
       </CardContent></Card>
 
-      <PlansCard plans={plans} reload={load} setMsg={setMsg} />
+
       <ResourcesCard resources={resources} reload={load} setMsg={setMsg} />
     </div>
   );
@@ -163,7 +166,7 @@ function PlansCard({ plans, reload, setMsg }: { plans: PartnerPlan[]; reload: ()
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
     const { error } = await supabase.from("partner_commission_plans").insert({
-      name: f.name, fixed_cents:f.fixed_cents?Number(f.fixed_cents):null,commission_bps:f.fixed_cents?0:Number(f.commission_bps), hold_days: Number(f.hold_days),
+      name: f.name, fixed_cents:f.fixed_cents?Number(f.fixed_cents):null,commission_bps:f.fixed_cents?0:Math.round(Number(f.commission_bps)*100), hold_days: Number(f.hold_days),
       payout_threshold_cents: Number(f.payout_threshold_cents), recurring_months: Number(f.recurring_months),
     });
     setMsg(error ? error.message : "Plan created."); if (!error) { setF({ name: "", fixed_cents:"",commission_bps: "", hold_days: "30", payout_threshold_cents: "5000", recurring_months: "12" }); void reload(); }
@@ -173,10 +176,11 @@ function PlansCard({ plans, reload, setMsg }: { plans: PartnerPlan[]; reload: ()
   );
   return (
     <Card><CardHeader><CardTitle>Commission plans</CardTitle></CardHeader><CardContent className="space-y-4 text-sm">
-      {plans.map((p) => <div key={p.id} className="flex flex-wrap justify-between gap-2 border-b pb-2 last:border-0"><span><strong>{p.name}</strong>{p.is_default && <Badge className="ml-2">default</Badge>} {!p.is_active && <Badge variant="secondary" className="ml-2">inactive</Badge>}</span><span>{!p.is_default&&!p.fixed_cents&&p.commission_bps>0&&<Button size="sm" onClick={async()=>{if(!confirm('Publish this default rate for future payments?'))return;const {error}=await supabase.rpc('partner_publish_plan',{chosen:p.id});if(error)setMsg(error.message);else void reload()}}>Set default</Button>} {p.fixed_cents?usd(p.fixed_cents):pct(p.commission_bps)} · {p.hold_days}d hold · {usd(p.payout_threshold_cents)} min · {p.recurring_months} mo</span></div>)}
+      <p>Public rate: <strong>{planLabel(plans.find(p=>p.is_default))}</strong>. Add a percentage plan, then publish it for future eligible payments. Individually assigned plans take priority. Fixed amounts are for individual assignments only.</p>
+      {plans.map((p) => <div key={p.id} className="flex flex-wrap justify-between gap-2 border-b pb-2 last:border-0"><span><strong>{p.name}</strong>{p.is_default && <Badge className="ml-2">default</Badge>} {!p.is_active && <Badge variant="secondary" className="ml-2">inactive</Badge>}</span><span>{!p.is_default&&!p.fixed_cents&&p.commission_bps>0&&<Button size="sm" onClick={async()=>{if(!confirm('Publish this default rate for future payments?'))return;const {error}=await supabase.rpc('partner_publish_plan',{chosen:p.id});if(error)setMsg(error.message);else {setMsg("Public rate published: "+pct(p.commission_bps));void reload()}}}>Publish as default</Button>} {p.fixed_cents?usd(p.fixed_cents):pct(p.commission_bps)} · {p.hold_days}d hold · {usd(p.payout_threshold_cents)} min · {p.recurring_months} mo</span></div>)}
       <form onSubmit={create} className="grid gap-3 pt-2 sm:grid-cols-3 lg:grid-cols-6">
         {field("Name", "name", { required: true })}
-        {field("Rate (bps, 2000=20%)", "commission_bps", { type: "number", min: 0, max: 10000, required: true })}
+        {field("Commission (%)", "commission_bps", { type: "number", min: 0.01, step: 0.01, max: 100, required: !f.fixed_cents, disabled: !!f.fixed_cents })}
         {field("Fixed USD cents (overrides rate)","fixed_cents",{type:"number",min:1})}
         {field("Hold days", "hold_days", { type: "number", min: 0, max: 365 })}
         {field("Threshold ¢", "payout_threshold_cents", { type: "number", min: 0 })}
