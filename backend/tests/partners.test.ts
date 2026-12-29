@@ -23,7 +23,7 @@ insert into auth.users (id, email) values ('${OWNER}','o@test'),('${ALICE}','ali
 insert into public.companies values ('${COMPANY}'),('${COMPANY2}');
 insert into public.app_users values ('${CAROL}','${COMPANY}','active'),('${DAVE}','${COMPANY}','active'),('${ALICE}','${COMPANY2}','active');
 `;
-const db = await createTestDatabase({ auth: "supabase", setup, only: ["0026_partners.sql"] });
+const db = await createTestDatabase({ auth: "supabase", setup, only: ["0026_partners.sql","0028_partner_stripe.sql"] });
 const owner = { userId: OWNER, claims: { hs_owner: "true" } };
 const alice = { userId: ALICE }; const bob = { userId: BOB }; const carol = { userId: CAROL };
 let partnerId = "";
@@ -96,25 +96,23 @@ test("commission: clients cannot create; service path pays 20% of verified 1999c
   expect(await db.as(bob, (q) => q("select id from partner_commissions"))).toEqual([]);
 });
 
-test("release, threshold payout, owner paid with transfer ref; reversal on refund", async () => {
-  await db.admin(`update partner_commission_plans set payout_threshold_cents=100 where is_default`); await db.admin(`update partner_commissions set available_at=now()-interval '1 day' where status='hold'`); await db.admin(`update partner_profiles set payout_method='bank_manual' where id='${partnerId}'`);
-  const rel = await db.admin<{v:number}>(`select partner_release_due_commissions() as v`);
-  expect(rel[0].v).toBeGreaterThanOrEqual(1);
-  await db.as(alice, async (q) => {
-    const stats = await q<{v:any}>(`select partner_dashboard_stats() as v`);
-    expect(Number(stats[0].v.payable_cents)).toBe(400);
-    const p = await q<{v:string}>(`select partner_request_payout() as v`);
-    const payoutId = p[0].v;
-    // Become owner (claims) inside same tx to pay out.
-    await q(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({sub:OWNER, role:"authenticated", hs_owner:"true"})]);
-    await q(`select partner_admin_payout('${payoutId}','approve')`);
-    await q(`select partner_admin_payout('${payoutId}','paid','tr_1')`);
-    await q(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({sub:ALICE, role:"authenticated"})]);
-    expect(await q("select status from partner_commissions")).toEqual([{ status: "paid" }]);
-  });
+test('verified Stripe only, no manual settlement, holds and duplicate prevention',async()=>{
+ await db.admin(`update partner_commission_plans set payout_threshold_cents=100 where is_default`);await db.admin(`update partner_commissions set available_at=now()-interval '1 day' where status='hold'`);await db.admin(`select partner_release_due_commissions()`);
+ await expect(db.as(alice,q=>q('select partner_request_payout()'))).rejects.toThrow(/verification/);
+ await db.admin(`select set_config('request.jwt.claims','{"sub":"${ALICE}","role":"service_role"}',false)`);await db.admin(`update partner_profiles set stripe_account_id='acct_test',stripe_details_submitted=true,stripe_payouts_enabled=true where id='${partnerId}'`);
+ const [{id}]=await db.admin<{id:string}>('select partner_request_payout() id');
+ const call=(stage:string,tail='')=>`select partner_dispatch('${id}','${OWNER}','acct_test',400,'${stage}'${tail})`;
+ await expect(db.as(owner,q=>q(call('start')))).rejects.toThrow(/permission/);
+ await expect(db.as(owner,q=>q(`select partner_admin_payout('${id}','paid','fake')`))).rejects.toThrow(/permission/);
+ await expect(db.as(alice,q=>q(`select partner_review('${id}','reject')`))).rejects.toThrow(/Owner/);
+ await db.as(owner,async q=>{await q(`select partner_review('${id}','hold')`);await q(`select partner_review('${id}','resume')`);await q(`select partner_review('${id}','reject')`)});
+ await expect(db.admin(call('start').replace('400','401'))).rejects.toThrow(/Invalid payout/);
+ await db.admin(call('start'));await expect(db.admin(call('start'))).rejects.toThrow(/Already/);
+ await db.admin(call('transferred',",'tr_test'"));await expect(db.admin(call('paid',",'tr_wrong','po_test'"))).rejects.toThrow(/settlement/);
+ await db.admin(call('paid',",'tr_test','po_test'"));expect(await db.as(alice,q=>q('select status from partner_commissions'))).toEqual([{status:'paid'}]);
   await db.admin(`select partner_reverse_commission('in_123','Refunded')`);
   expect(await db.as(alice, (q) => q("select status from partner_commissions"))).toEqual([{ status: "reversed" }]);
-  expect(await db.as(owner, (q) => q("select alert_type, severity from partner_alerts where alert_type='refund_reversal'"))).toEqual([{ alert_type: "refund_reversal", severity: "medium" }]);
+  expect(await db.as(owner, (q) => q("select alert_type, severity from partner_alerts where alert_type='refund_reversal'"))).toEqual([{ alert_type: "refund_reversal", severity: "high" }]);
 });
 
 test("links own-only; resources approved-partner read, owner write; stats scope", async () => {
@@ -129,8 +127,8 @@ test("links own-only; resources approved-partner read, owner write; stats scope"
   expect((await db.as(alice, (q) => q("select title from partner_resources"))).length).toBe(1);
   await expect(db.as("anon", (q) => q("select title from partner_resources"))).rejects.toThrow(/permission denied/);
   await expect(db.as(alice, (q) => q(`insert into partner_resources (title, content) values ('Hack','x')`))).rejects.toThrow(/permission denied|row-level security/);
-  await expect(db.as(alice, (q) => q(`select partner_admin_payout(gen_random_uuid(),'paid','tr_9')`))).rejects.toThrow(/admins only/);
-  await expect(db.as(owner, (q) => q(`select partner_admin_payout(gen_random_uuid(),'paid','')`))).rejects.toThrow(/Unknown payout/);
+  await expect(db.as(alice, (q) => q(`select partner_admin_payout(gen_random_uuid(),'paid','tr_9')`))).rejects.toThrow(/permission denied/);
+  await expect(db.as(owner, (q) => q(`select partner_admin_payout(gen_random_uuid(),'paid','')`))).rejects.toThrow(/permission denied/);
 });
 
 test('only owner can publish plans and assigned fixed rule overrides default',async()=>{

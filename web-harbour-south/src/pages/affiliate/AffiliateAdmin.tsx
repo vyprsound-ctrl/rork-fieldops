@@ -25,7 +25,7 @@ export function AffiliateAdmin() {
 
   const load = useCallback(async () => {
     const [p, c, po, a, pl, r] = await Promise.all([
-      supabase.from("partner_profiles").select("id,user_id,code,channels,promotion,updated_at,stripe_charges_enabled,stripe_requirements_due,display_name,legal_name,company_name,website,country_code,payout_email,payout_method,tax_id_last4,status,status_reason,plan_id,commission_bps,stripe_account_id,stripe_payouts_enabled,stripe_details_submitted,fraud_score,terms_version,terms_accepted_at,approved_at,created_at").order("created_at", { ascending: false }).limit(200),
+      supabase.from("partner_profiles").select("id,user_id,code,channels,promotion,updated_at,stripe_charges_enabled,stripe_requirements_due,display_name,legal_name,company_name,website,country_code,payout_method,tax_id_last4,status,status_reason,plan_id,commission_bps,stripe_account_id,stripe_payouts_enabled,stripe_details_submitted,fraud_score,terms_version,terms_accepted_at,approved_at,created_at").order("created_at", { ascending: false }).limit(200),
       supabase.from("partner_commissions").select("*").order("created_at", { ascending: false }).limit(100),
       supabase.from("partner_payouts").select("*").order("created_at", { ascending: false }).limit(100),
       supabase.from("partner_alerts").select("*").eq("status", "open").order("created_at", { ascending: false }).limit(100),
@@ -53,7 +53,7 @@ export function AffiliateAdmin() {
     if (error) { setMsg(error.message); return; }
     setDetail(data as PartnerProfile);
   };
-  const filtered = partners.filter((p) => (statusFilter === "all" || p.status === statusFilter) && (`${p.display_name} ${p.code} ${p.company_name ?? ""} ${p.payout_email ?? ""}`.toLowerCase().includes(search.toLowerCase())));
+  const filtered = partners.filter((p) => (statusFilter === "all" || p.status === statusFilter) && (`${p.display_name} ${p.code} ${p.company_name ?? ""}`.toLowerCase().includes(search.toLowerCase())));
 
   const [failure,setFailure] = useState("");
   const pending = partners.filter(p=>p.status==='pending');
@@ -71,6 +71,7 @@ export function AffiliateAdmin() {
       <p>{p.company_name} {p.website} {p.country_code}</p><p>{String(Reflect.get(p,'channels')??'')} · {String(Reflect.get(p,'promotion')??'')}</p>
       <div className="flex gap-2"><Button onClick={()=>void rpc('partner_admin_set_status',{p_partner:p.id,p_status:'approved'},'Application approved.')}>Approve</Button><Button variant="outline" onClick={()=>{if(confirm(`Decline ${p.display_name}’s application?`)) void rpc('partner_admin_set_status',{p_partner:p.id,p_status:'rejected',p_reason:'Application declined'},'Application declined.')}}>Decline</Button></div></div>)}
       </CardContent></Card>
+      <PayoutCentre payouts={payouts} partners={partners} done={load}/>
       <PlansCard plans={plans} reload={load} setMsg={setMsg} />
 
       <div className="flex flex-wrap gap-3">
@@ -86,7 +87,7 @@ export function AffiliateAdmin() {
           <tr>{["Partner", "Code", "Rate", "Status", "Fraud", "Stripe", "Actions"].map((h) => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}</tr></thead>
         <tbody>{filtered.map((p) => (
           <tr key={p.id} className="border-b align-top last:border-0">
-            <td className="px-4 py-3"><button type="button" className="font-semibold text-brand-orange hover:underline" onClick={() => void openDetail(p.id)}>{p.display_name}</button><span className="block text-xs text-muted-foreground">{p.legal_name ?? p.company_name ?? ""} · {p.payout_email ?? ""} · applied {fmtDate(p.created_at)}</span></td>
+            <td className="px-4 py-3"><button type="button" className="font-semibold text-brand-orange hover:underline" onClick={() => void openDetail(p.id)}>{p.display_name}</button><span className="block text-xs text-muted-foreground">{p.legal_name ?? p.company_name ?? ""} · applied {fmtDate(p.created_at)}</span></td>
             <td className="px-4 py-3">{p.code}</td><td className="px-4 py-3">{planLabel(effectivePlan(plans,p))}</td>
             <td className="px-4 py-3"><Badge variant={p.status === "approved" ? "default" : "secondary"}>{p.status}</Badge>{p.status_reason && <span className="block text-xs text-muted-foreground">{p.status_reason}</span>}</td>
             <td className="px-4 py-3">{p.fraud_score}</td>
@@ -108,7 +109,7 @@ export function AffiliateAdmin() {
         <Card><CardHeader><CardTitle>Partner detail — {detail.display_name} <span className="text-sm font-normal text-muted-foreground">({detail.code})</span></CardTitle></CardHeader>
           <CardContent className="space-y-2 text-sm">
             <p>Legal: {detail.legal_name ?? "—"} · Company: {detail.company_name ?? "—"} · Site: {detail.website ?? "—"} · Country: {detail.country_code ?? "—"}</p>
-            <p>Payout: {detail.payout_method} · {detail.payout_email ?? ""} · Tax ID last4: {detail.tax_id_last4 ?? "—"} · Stripe: {detail.stripe_account_id ?? "—"}</p>
+            <p>Payout: {detail.payout_method} · Tax ID last4: {detail.tax_id_last4 ?? "—"} · Stripe: {detail.stripe_account_id ?? "—"}</p>
             <p>Promotion: {String(Reflect.get(detail,"channels")??"—")} · {String(Reflect.get(detail,"promotion")??"—")}</p><p>Terms: {detail.terms_version ?? "not accepted"} · Approved: {fmtDate(detail.approved_at)}</p>
             <p><span className="font-semibold">Admin notes:</span> {detail.admin_notes ?? "—"}</p>
             <Button size="sm" variant="outline" onClick={() => setDetail(null)}>Close</Button>
@@ -132,33 +133,36 @@ export function AffiliateAdmin() {
         </CardContent></Card>
       </div>
 
-      <Card><CardHeader><CardTitle>Payouts awaiting action</CardTitle></CardHeader><CardContent className="space-y-3 text-sm">
-        {payouts.filter((p) => !["paid", "rejected", "cancelled"].includes(p.status)).slice(0, 10).map((p) => <PayoutRow key={p.id} payout={p} done={() => void load()} setMsg={setMsg} />)}
-        {payouts.every((p) => ["paid", "rejected", "cancelled"].includes(p.status)) && <p className="text-muted-foreground">No payouts waiting. Paid history is on each partner's dashboard.</p>}
-      </CardContent></Card>
-
-
       <ResourcesCard resources={resources} reload={load} setMsg={setMsg} />
     </div>
   );
 }
 
-function PayoutRow({ payout, done, setMsg }: { payout: PartnerPayout; done: () => void; setMsg: (s: string) => void }) {
-  const act = async (action: string, transfer = "") => {
-    const { error } = await supabase.rpc("partner_admin_payout", { p_payout: payout.id, p_action: action, p_transfer_id: transfer || null });
-    setMsg(error ? error.message : `Payout ${action}.`); if (!error) done();
-  };
-  const markPaid = () => { const t = window.prompt("Stripe transfer ID or bank reference for this payout"); if (t) void act("paid", t); };
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3 last:border-0">
-      <span><strong>{usd(payout.amount_cents)}</strong> · {payout.method} · <Badge variant="secondary">{payout.status}</Badge> · {fmtDate(payout.created_at)}</span>
-      <span className="flex gap-1.5">
-        {payout.status === "requested" && <Button size="sm" onClick={() => void act("approve")}>Approve</Button>}
-        {(payout.status === "approved" || payout.status === "processing") && <Button size="sm" onClick={markPaid}>Mark paid…</Button>}
-        <Button size="sm" variant="ghost" onClick={() => void act("reject")}>Reject</Button>
-      </span>
-    </div>
-  );
+function PayoutCentre({payouts,partners,done}:{payouts:PartnerPayout[];partners:PartnerProfile[];done:()=>Promise<void>}){
+ const [mode,setMode]=useState('Checking Stripe…');const [busy,setBusy]=useState(false);const [note,setNote]=useState('');
+ const [review,setReview]=useState<{id:string;items:PartnerCommission[]}|null>(null);
+ useEffect(()=>{void supabase.functions.invoke('partner-connect',{body:{action:'mode'}}).then(({data,error})=>setMode(error?'Stripe unavailable':data?.detail??'Disconnected'))},[]);
+ const enabled=mode==='sandbox'||mode==='live-approved';
+ async function act(p:PartnerPayout,action:string){
+ if(action==='send'&&!window.confirm(`Authorise ${usd(p.amount_cents)} to ${partners.find(v=>v.id===p.partner_id)?.display_name??p.partner_id} via Stripe (${mode})?`))return;
+ setBusy(true);setNote('');try{
+ if(action==='review'){const {data,error}=await supabase.from('partner_commissions').select('*').eq('payout_id',p.id);if(error)throw error;setReview({id:p.id,items:data??[]});return}
+ if(action==='send'||action==='sync'){const {data,error}=await supabase.functions.invoke('partner-connect',{body:{action,id:p.id}});setNote(error?'Could not confirm Stripe status. Check the request and Stripe before taking further action.':data.detail)}
+ else {const {error}=await supabase.rpc('partner_review',{x:p.id,decision:action});setNote(error?.message??'Review saved.')}
+ await done();
+ }catch{setNote('Unable to confirm request. Refresh to check status.')}finally{setBusy(false)}
+ }
+ function report(){const csv=['Request,Partner,USD,Status,Transfer,Bank payout,Requested',...payouts.map(p=>[p.id,p.partner_id,(p.amount_cents/100).toFixed(2),p.bank_state??p.status,p.stripe_transfer_id,p.stripe_payout_id,p.created_at].map(v=>JSON.stringify(String(v??'').replace(/^[=+@-]/,"'"))).join(','))].join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='affiliate-payouts.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+ return <Card><CardHeader><CardTitle>Affiliate payout centre</CardTitle><p className="text-sm text-muted-foreground">Stripe · {mode} · Latest 100 requests</p></CardHeader><CardContent className="space-y-4 text-sm">
+ <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{['Review','Held','Processing','Paid'].map((label,i)=><div key={label} className="rounded-xl bg-secondary p-3">{label}<strong className="block text-lg">{usd(payouts.filter(p=>p.bank_state==='held'?i===1:i===0?['requested','approved'].includes(p.status):i===2?p.status==='processing':i===3&&p.status==='paid').reduce((n,p)=>n+p.amount_cents,0))}</strong></div>)}</div>
+ <Button variant="outline" onClick={report}>Download CSV</Button> <Button variant="ghost" onClick={()=>void done()}>Refresh</Button>
+ {note&&<p role="status">{note}</p>}{!payouts.length&&<p>No payout requests yet.</p>}
+ {payouts.map(p=>{const partner=partners.find(v=>v.id===p.partner_id);const ready=partner?.stripe_payouts_enabled&&partner.stripe_details_submitted&&partner.status==='approved';return <div key={p.id} className="space-y-2 border-t pt-3 break-all"><strong>{partner?.display_name??p.partner_id} · {usd(p.amount_cents)}</strong> <Badge>{p.bank_state??p.status}</Badge><p>{fmtDate(p.created_at)} · {ready?'Stripe verified':'Verification required'} · {p.stripe_transfer_id} {p.stripe_payout_id}</p>
+ <div className="flex flex-wrap gap-2"><Button size="sm" disabled={busy} variant="outline" onClick={()=>void act(p,'review')}>Review invoices</Button>
+ {['requested','approved'].includes(p.status)&&<><Button size="sm" disabled={busy||!enabled||!ready||p.bank_state==='held'||review?.id!==p.id} onClick={()=>void act(p,'send')}>Approve &amp; pay</Button><Button size="sm" variant="outline" disabled={busy} onClick={()=>void act(p,p.bank_state==='held'?'resume':'hold')}>{p.bank_state==='held'?'Resume':'Hold'}</Button><Button size="sm" variant="ghost" disabled={busy} onClick={()=>void act(p,'reject')}>Decline</Button></>}
+ {p.transfer_started&&<Button size="sm" disabled={!enabled||busy} onClick={()=>void act(p,'sync')}>Check Stripe</Button>}</div>
+ {review?.id===p.id&&review.items.map(c=><p key={c.id}>{c.stripe_invoice_id} · {usd(c.amount_paid_cents)} paid · {usd(c.commission_cents)} commission · {c.status}</p>)}
+ </div>})}</CardContent></Card>
 }
 
 function PlansCard({ plans, reload, setMsg }: { plans: PartnerPlan[]; reload: () => Promise<void>; setMsg: (s: string) => void }) {

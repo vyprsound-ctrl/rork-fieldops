@@ -5382,6 +5382,7 @@ export type Database = {
           amount_cents: number
           approved_at: string | null
           approved_by: string | null
+          bank_state: string | null
           created_at: string
           currency: string
           failure_reason: string | null
@@ -5395,6 +5396,7 @@ export type Database = {
           stripe_account_id: string | null
           stripe_payout_id: string | null
           stripe_transfer_id: string | null
+          transfer_started: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -5403,6 +5405,7 @@ export type Database = {
           amount_cents: number
           approved_at?: string | null
           approved_by?: string | null
+          bank_state?: string | null
           created_at?: string
           currency?: string
           failure_reason?: string | null
@@ -5416,6 +5419,7 @@ export type Database = {
           stripe_account_id?: string | null
           stripe_payout_id?: string | null
           stripe_transfer_id?: string | null
+          transfer_started?: string | null
           updated_at?: string
         }
         Update: {
@@ -5423,6 +5427,7 @@ export type Database = {
           amount_cents?: number
           approved_at?: string | null
           approved_by?: string | null
+          bank_state?: string | null
           created_at?: string
           currency?: string
           failure_reason?: string | null
@@ -5436,6 +5441,7 @@ export type Database = {
           stripe_account_id?: string | null
           stripe_payout_id?: string | null
           stripe_transfer_id?: string | null
+          transfer_started?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -8476,6 +8482,18 @@ export type Database = {
         Returns: string
       }
       partner_dashboard_stats: { Args: { p_partner?: string }; Returns: Json }
+      partner_dispatch: {
+        Args: {
+          actor: string
+          cents: number
+          dest: string
+          po?: string
+          stage: string
+          tr?: string
+          x: string
+        }
+        Returns: undefined
+      }
       partner_is_mine: { Args: { p_partner: string }; Returns: boolean }
       partner_my_id: { Args: Record<PropertyKey, never>; Returns: string }
       partner_publish_plan: { Args: { chosen: string }; Returns: undefined }
@@ -8524,6 +8542,10 @@ export type Database = {
       partner_reverse_commission: {
         Args: { p_reason?: string; p_stripe_invoice_id: string }
         Returns: string
+      }
+      partner_review: {
+        Args: { decision: string; x: string }
+        Returns: undefined
       }
       partner_sync_stripe_account: {
         Args: {

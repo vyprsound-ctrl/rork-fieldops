@@ -1,3 +1,4 @@
+import {bankEvent,configured} from "../_shared/affiliateMoney.ts";
 import { corsHeaders, createAdminClient, jsonResponse } from "../_shared/auth.ts";
 import { isStripeConfigured, StripeError, stripeRequest, verifyStripeSignature } from "../_shared/stripe.ts";
 import { refundInventoryCharge } from "../_shared/inventorySubscriptions.ts";
@@ -158,6 +159,9 @@ Deno.serve(async (req) => {
         break;
       }
 
+      case "payout.paid": case "payout.failed": case "payout.updated": case "payout.reconciliation_completed":
+        if(event.account && typeof object.id==='string' && configured()){await bankEvent(event.account,object.id);outcome='affiliateBankChecked'}
+        break;
       case "account.updated":
         outcome = event.account ? await syncPartnerAccount(admin, object) : await handleAccountUpdated(admin, object, companyId);
         if (outcome === "noPartnerAccount" && event.account) outcome = await handleAccountUpdated(admin, object, companyId);

@@ -216,10 +216,10 @@ function PartnerLogin() {
 }
 
 /* ------------------------------------------------------------------ apply */
-interface PendingApp {channels:string;promotion:string; code: string; display_name: string; legal_name: string; company_name: string; website: string; country_code: string; payout_email: string; terms_version: string; }
+interface PendingApp {channels:string;promotion:string; code: string; display_name: string; legal_name: string; company_name: string; website: string; country_code: string; terms_version: string; }
 function PartnerApply() {
   usePageTitle("Apply — Harbour South Partner Programme");
-  const [f, setF] = useState({ name: "", email: "", password: "",channels:"",promotion:"", code: "", legal: "", company: "", website: "", country: "", payoutEmail: "", terms: false });
+  const [f, setF] = useState({ name: "", email: "", password: "",channels:"",promotion:"", code: "", legal: "", company: "", website: "", country: "", terms: false });
   const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null); const [done, setDone] = useState<"session" | "email" | null>(null);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
   const submit = async (e: React.FormEvent) => {
@@ -229,7 +229,7 @@ function PartnerApply() {
     const code = slugify(f.code || f.name);
     if (code.length < 3) return setError("Choose a referral code of at least 3 letters or numbers.");
     const {data:current}=await supabase.from('partner_terms_versions').select('version').eq('is_current',true).single();if(!current)return setError('Current terms unavailable. Try again later.');
-    const pending: PendingApp = { channels:f.channels,promotion:f.promotion,code, display_name: f.name.trim(), legal_name: f.legal.trim(), company_name: f.company.trim(), website: f.website.trim(), country_code: f.country.trim().toUpperCase(), payout_email: f.payoutEmail.trim(), terms_version: current.version };
+    const pending: PendingApp = { channels:f.channels,promotion:f.promotion,code, display_name: f.name.trim(), legal_name: f.legal.trim(), company_name: f.company.trim(), website: f.website.trim(), country_code: f.country.trim().toUpperCase(), terms_version: current.version };
     setBusy(true);
     const { data, error: err } = await supabase.auth.signUp({
       email: f.email.trim(), password: f.password,
@@ -242,7 +242,7 @@ function PartnerApply() {
         channels:pending.channels,promotion:pending.promotion,user_id: data.session.user.id, code: pending.code, display_name: pending.display_name,
         legal_name: pending.legal_name || null, company_name: pending.company_name || null,
         website: pending.website || null, country_code: pending.country_code || null,
-        payout_email: pending.payout_email || null, terms_version: pending.terms_version, terms_accepted_at: new Date().toISOString(),
+        terms_version: pending.terms_version, terms_accepted_at: new Date().toISOString(),
       });
       setBusy(false);
       if (insErr) { setError(/unique|duplicate/i.test(insErr.message) ? "That referral code is taken — choose another." : "Account created, but your application couldn't be saved. Sign in and we'll finish it."); setDone("session"); return; }
@@ -282,7 +282,7 @@ function PartnerApply() {
           {field("a-web", "Website / where you promote", { placeholder: "leesite.com" }, "website")}
           {field("a-country", "Country (2 letters)", { maxLength: 2, placeholder: "US" }, "country")}
         </div>
-        {field("a-payout", "Payout email (if different)", { type: "email" }, "payoutEmail")}
+        
         <label className="flex items-start gap-3 text-sm text-muted-foreground">
           <input type="checkbox" checked={f.terms} onChange={set("terms")} className="mt-1 accent-[#f26522]" />
           <span>I agree to the <Link className="font-semibold text-brand-orange" to="/affiliate/terms" target="_blank">Partner Programme Terms</Link>, including honest promotion, disclosure, and commissions only on Stripe-verified payments.</span>
@@ -334,7 +334,7 @@ function Dashboard({ tab }: { tab: string }) {
               channels:app.channels,promotion:app.promotion,user_id: user.id, code: app.code, display_name: app.display_name,
               legal_name: app.legal_name || null, company_name: app.company_name || null,
               website: app.website || null, country_code: app.country_code || null,
-              payout_email: app.payout_email || null, terms_version: app.terms_version, terms_accepted_at: new Date().toISOString(),
+              terms_version: app.terms_version, terms_accepted_at: new Date().toISOString(),
             });
             if (!error) { localStorage.removeItem(PENDING_KEY); p = await myProfile(user.id); }
           }
@@ -551,23 +551,30 @@ function PayoutsTab({ profile, stats, reload }: { profile: PartnerProfile; stats
   };
   const connect = async (action: "onboard" | "dashboard") => {
     setError(null);
-    try { const r = await partnerConnect(action); if (r.url) window.open(r.url, "_blank"); else if (r.detail) setError(r.detail); }
+    try { const r = await partnerConnect(action); if (r.url) window.location.assign(r.url); else if (r.detail) setError(r.detail); }
     catch (e) { setError(e instanceof Error ? e.message : "Stripe isn't available right now."); }
   };
+  const [readyToPay,setReadyToPay]=useState(false);
+  useEffect(()=>{
+    if(profile.status!=='approved'||!profile.stripe_account_id)return;
+    let active=true;
+    void partnerConnect('status').then(result=>{if(active){setReadyToPay(!!result.payouts_enabled&&!!result.details_submitted);setMsg(result.detail??result.requirements_due??null)}}).catch(()=>{if(active)setError('Could not verify your Stripe account. Refresh before requesting payment.')});
+    return ()=>{active=false};
+  },[profile.status,profile.stripe_account_id]);
   const threshold = plan?.payout_threshold_cents ?? 5000;
   const payable = stats?.payable_cents ?? 0;
   return (
     <div className="space-y-8">
-      <div><h1 className="text-[26px] font-bold">Payouts</h1><p className="mt-1 text-muted-foreground">Minimum payout {usd(threshold)} · method: {profile.payout_method === "stripe_connect" ? "Stripe Connect" : "manual bank"}.</p></div>
+      <div><h1 className="text-[26px] font-bold">Payouts</h1><p className="mt-1 text-muted-foreground">Minimum payout {usd(threshold)} · Monthly review · Stripe Connect Express</p><p className="mt-3 text-sm">Bank details and identity checks are handled by Stripe. {profile.status!=="approved"?"Available after approval.":readyToPay?"Verified for payouts.":"Verification required."}</p></div>
       <Card><CardContent className="flex flex-wrap items-center gap-4 pt-6">
         <div className="flex-1"><p className="text-sm text-muted-foreground">Payable balance</p><p className="text-[28px] font-bold">{usd(payable)}</p></div>
-        <Button disabled={busy || payable < threshold || profile.status !== "approved"} onClick={() => void request()} className="bg-brand-orange hover:bg-brand-orange/90">{busy ? "Requesting…" : "Request payout"}</Button>
-        {profile.payout_method === "stripe_connect" && <>
-          <Button variant="outline" onClick={() => void connect("onboard")}>{profile.stripe_account_id ? "Continue Stripe onboarding" : "Connect Stripe"}</Button>
+        <Button disabled={busy || !readyToPay || !payable || payable < threshold || profile.status !== "approved"} onClick={() => void request()} className="bg-brand-orange hover:bg-brand-orange/90">{busy ? "Requesting…" : "Request payout"}</Button>
+        {profile.status === "approved" && <>
+          <Button variant="outline" onClick={() => void connect("onboard")}>{readyToPay ? "Update Stripe details" : profile.stripe_account_id ? "Continue Stripe onboarding" : "Connect with Stripe"}</Button>
           {profile.stripe_account_id && <Button variant="ghost" onClick={() => void connect("dashboard")}>Stripe dashboard <ExternalLink className="ml-1.5 h-4 w-4" /></Button>}
         </>}
       </CardContent>
-      {profile.stripe_account_id && <p className="px-6 pb-5 text-sm text-muted-foreground">{profile.stripe_details_submitted ? "Stripe onboarding complete." : `Stripe still needs: ${profile.stripe_requirements_due ?? "details"}.`}</p>}
+      
       {payable < threshold && <p className="px-6 pb-5 text-sm text-muted-foreground">You need {usd(threshold - payable)} more payable to reach the threshold.</p>}
       </Card>
       {msg && <p className="rounded-xl bg-secondary px-4 py-3 text-sm">{msg}</p>}
@@ -576,8 +583,8 @@ function PayoutsTab({ profile, stats, reload }: { profile: PartnerProfile; stats
         <thead className="border-b bg-secondary/60 text-muted-foreground"><tr>{["Requested", "Amount", "Method", "Status", "Reference", "Paid"].map((h) => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}</tr></thead>
         <tbody>{rows.map((r) => (
           <tr key={r.id} className="border-b last:border-0"><td className="px-4 py-3">{fmtDate(r.created_at)}</td><td className="px-4 py-3 font-semibold">{usd(r.amount_cents)}</td><td className="px-4 py-3">{r.method}</td>
-            <td className="px-4 py-3"><Badge variant={r.status === "paid" ? "default" : "secondary"}>{r.status}</Badge>{r.failure_reason && <span className="block text-xs text-muted-foreground">{r.failure_reason}</span>}</td>
-            <td className="px-4 py-3">{r.stripe_transfer_id ?? "—"}</td><td className="px-4 py-3">{fmtDate(r.paid_at)}</td></tr>))}</tbody>
+            <td className="px-4 py-3"><Badge variant={r.status === "paid" ? "default" : "secondary"}>{r.bank_state ?? r.status}</Badge>{r.failure_reason && <span className="block text-xs text-muted-foreground">{r.failure_reason}</span>}</td>
+            <td className="px-4 py-3">{r.stripe_transfer_id ?? "—"}<br/>{r.stripe_payout_id}</td><td className="px-4 py-3">{fmtDate(r.paid_at)}</td></tr>))}</tbody>
       </table>{rows.length === 0 && <p className="px-4 py-8 text-center text-muted-foreground">No payouts yet.</p>}</div>
     </div>
   );
@@ -606,8 +613,8 @@ function ResourcesTab() {
 function SettingsTab({ profile, reload }: { profile: PartnerProfile; reload: () => Promise<void> }) {
   const [f, setF] = useState({
     display_name: profile.display_name, legal_name: profile.legal_name ?? "", company_name: profile.company_name ?? "",
-    website: profile.website ?? "", country_code: profile.country_code ?? "", payout_email: profile.payout_email ?? "",
-    payout_method: profile.payout_method, tax_id_last4: profile.tax_id_last4 ?? "",
+    website: profile.website ?? "", country_code: profile.country_code ?? "",
+    tax_id_last4: profile.tax_id_last4 ?? "",
   });
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState<string | null>(null); const [error, setError] = useState<string | null>(null);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
@@ -615,8 +622,8 @@ function SettingsTab({ profile, reload }: { profile: PartnerProfile; reload: () 
     e.preventDefault(); setBusy(true); setError(null); setMsg(null);
     const { error: err } = await supabase.from("partner_profiles").update({
       display_name: f.display_name, legal_name: f.legal_name || null, company_name: f.company_name || null,
-      website: f.website || null, country_code: f.country_code.toUpperCase() || null, payout_email: f.payout_email || null,
-      payout_method: f.payout_method, tax_id_last4: f.tax_id_last4 || null,
+      website: f.website || null, country_code: f.country_code.toUpperCase() || null,
+      tax_id_last4: f.tax_id_last4 || null,
     }).eq("id", profile.id);
     setBusy(false);
     if (err) { setError(/Only Harbour South/.test(err.message) ? "Programme fields can't be changed here." : "Couldn't save — check the tax ID is exactly 4 characters if filled in."); return; }
@@ -637,11 +644,7 @@ function SettingsTab({ profile, reload }: { profile: PartnerProfile; reload: () 
         {field("s-country", "Country (2 letters)", "country_code", { maxLength: 2 })}
         {field("s-tax", "Tax ID last 4 only", "tax_id_last4", { maxLength: 4, placeholder: "Never the full number" })}
       </div>
-      {field("s-payout-email", "Payout email", "payout_email", { type: "email" })}
-      <div className="space-y-2"><Label htmlFor="s-method">Payout method</Label>
-        <select id="s-method" value={f.payout_method} onChange={set("payout_method")} className="h-10 w-full rounded-lg border bg-card px-3">
-          <option value="stripe_connect">Stripe Connect (recommended)</option><option value="bank_manual">Manual bank transfer</option>
-        </select></div>
+      <Link className="text-brand-orange" to="/affiliate/payouts">Manage bank details with Stripe →</Link>
       {msg && <p className="rounded-xl bg-secondary px-4 py-3 text-sm">{msg}</p>}
       {error && <p className="rounded-xl bg-[hsl(6_80%_95%)] px-3 py-2.5 text-sm text-destructive">{error}</p>}
       <Button type="submit" disabled={busy} className="bg-brand-orange hover:bg-brand-orange/90">{busy ? "Saving…" : "Save settings"}</Button>

@@ -1,15 +1,8 @@
+import { configured,send,reconcile } from "../_shared/affiliateMoney.ts";
 import { AuthError, corsHeaders, createAdminClient, jsonResponse, requireAuth } from "../_shared/auth.ts";
 import { isStripeConfigured, StripeError, stripeRequest } from "../_shared/stripe.ts";
 
-/// Partner payout onboarding (Stripe Connect Express for the partner).
-/// The partner is ALWAYS the caller's own partner_profiles row (user_id =
-/// auth.uid()); an account id is never taken from the client. Actions:
-///   status    -> refresh and return payout readiness
-///   onboard   -> Account Link the partner completes in Stripe
-///   dashboard -> Express login link
-/// Payouts themselves are only ever recorded by partner_admin_payout()
-/// after an owner-admin approves; this function moves no money.
-interface ConnectRequest { action?: "status" | "onboard" | "dashboard"; }
+interface ConnectRequest { id?:string; action?: "send"|"sync"|"mode"|"status" | "onboard" | "dashboard"; }
 interface StripeAccount { id: string; payouts_enabled?: boolean; charges_enabled?: boolean; details_submitted?: boolean; requirements?: { currently_due?: string[] }; }
 function returnBase(): string { return Deno.env.get("APP_RETURN_URL") ?? "https://harboursouth.us"; }
 
@@ -18,9 +11,17 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return jsonResponse({ error: "Method not allowed" }, 405);
   try {
     const { supabase, userId } = await requireAuth(req);
-    if (!isStripeConfigured()) return jsonResponse({ configured: false, detail: "Payouts are not switched on yet. Use manual bank payout or contact help@harboursouth.us." }, 200);
+    if (!isStripeConfigured()) return jsonResponse({ configured: false, detail: "Payouts are not switched on yet. Contact help@harboursouth.us." }, 200);
     const body = (await req.json().catch(() => ({}))) as ConnectRequest;
     const action = body.action ?? "status";
+    if(action==='mode'||action==='send'||action==='sync'){
+      const {data:owner}=await supabase.rpc('hs_owner');if(owner!==true)return jsonResponse({error:'Owner required'},403);
+      if(!configured())return jsonResponse({configured:false,detail:'Stripe transfers disabled pending sandbox verification.'});
+      if(action==='mode')return jsonResponse({configured:true,detail:Deno.env.get('AFFILIATE_TRANSFER_MODE')});
+      const {data:p}=await supabase.from('partner_payouts').select('*').eq('id',body.id).single();
+      if(!p?.stripe_account_id||p.method!=='stripe_connect'||(action==='sync'&&!p.transfer_started))return jsonResponse({error:'No eligible Stripe request.'},400);
+      return jsonResponse({configured:true,detail:action==='send'?await send(p,userId):await reconcile(p)});
+    }
     const { data: profile } = await supabase.from("partner_profiles").select("id,stripe_account_id,payout_method,status,country_code").eq("user_id", userId).maybeSingle();
     if (!profile || profile.status!=="approved") return jsonResponse({ error: "No partner account for this user." }, 403);
     const admin = createAdminClient();
@@ -52,11 +53,12 @@ Deno.serve(async (req) => {
     }
     // status: re-read from Stripe and sync through the definer RPC.
     const acct = await stripeRequest<StripeAccount>(`/accounts/${accountId}`, {}, { method: "GET" });
-    await admin.rpc("partner_sync_stripe_account", {
+    const {error:syncError}=await admin.rpc("partner_sync_stripe_account", {
       p_stripe_account_id: accountId, p_charges: acct.charges_enabled ?? false,
       p_payouts: acct.payouts_enabled ?? false, p_details: acct.details_submitted ?? false,
       p_due: acct.requirements?.currently_due?.join(", ") ?? null,
     });
+    if(syncError)throw syncError;
     return jsonResponse({ configured: true, connected: true, payouts_enabled: acct.payouts_enabled ?? false, details_submitted: acct.details_submitted ?? false, requirements_due: acct.requirements?.currently_due?.join(", ") ?? null });
   } catch (err) {
     if (err instanceof AuthError) return jsonResponse({ error: "Unauthorized" }, 401);

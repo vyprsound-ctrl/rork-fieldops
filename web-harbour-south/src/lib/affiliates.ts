@@ -7,7 +7,7 @@ export type CommissionStatus = "hold" | "payable" | "payout_pending" | "paid" | 
 export interface PartnerProfile {
   id: string; user_id: string; code: string; display_name: string; legal_name: string | null;
   company_name: string | null; website: string | null; country_code: string | null;
-  payout_email: string | null; payout_method: string; tax_id_last4: string | null;
+  payout_method: string; tax_id_last4: string | null;
   status: PartnerStatus; status_reason: string | null; plan_id: string | null;
   commission_bps: number; stripe_account_id: string | null;
   stripe_charges_enabled: boolean; stripe_payouts_enabled: boolean; stripe_details_submitted: boolean;
@@ -24,7 +24,7 @@ export interface PartnerCommission {
 }
 export interface PartnerPayout {
   id: string; partner_id: string; amount_cents: number; currency: string; status: string; method: string;
-  stripe_transfer_id: string | null; failure_reason: string | null; created_at: string; paid_at: string | null;
+  bank_state:string|null; stripe_payout_id:string|null; transfer_started:string|null; stripe_transfer_id: string | null; failure_reason: string | null; created_at: string; paid_at: string | null;
 }
 export interface PartnerReferral { id: string; partner_id: string; code: string; status: string; referred_company_id: string | null; signed_up_at: string | null; converted_at: string | null; created_at: string; }
 export interface PartnerPlan { fixed_cents?:number|null; id: string; partner_id: string | null; name: string; commission_bps: number; hold_days: number; payout_threshold_cents: number; recurring_months: number; is_default: boolean; is_active: boolean; }
@@ -66,7 +66,7 @@ export async function bindReferralToCompany(): Promise<void> {
 }
 
 export async function myProfile(userId: string): Promise<PartnerProfile | null> {
-  const { data, error } = await supabase.from("partner_profiles").select("id,user_id,code,display_name,legal_name,company_name,website,country_code,payout_email,payout_method,tax_id_last4,status,status_reason,plan_id,commission_bps,stripe_account_id,stripe_charges_enabled,stripe_payouts_enabled,stripe_details_submitted,stripe_requirements_due,fraud_score,terms_version,terms_accepted_at,approved_at,created_at,updated_at").eq("user_id", userId).maybeSingle();
+  const { data, error } = await supabase.from("partner_profiles").select("id,user_id,code,display_name,legal_name,company_name,website,country_code,payout_method,tax_id_last4,status,status_reason,plan_id,commission_bps,stripe_account_id,stripe_charges_enabled,stripe_payouts_enabled,stripe_details_submitted,stripe_requirements_due,fraud_score,terms_version,terms_accepted_at,approved_at,created_at,updated_at").eq("user_id", userId).maybeSingle();
   if (error) throw new AppError("Couldn't load your partner account. Try again in a moment.");
   return (data as PartnerProfile | null) ?? null;
 }
